@@ -1,3 +1,7 @@
 APP_BUNDLE_ID = com.example.DotSpecs
 APP_DISPLAY_NAME = Dotcha
+// Split the slashes so xcconfig does not parse a comment.
+DOTCHA_META_CALLBACK = dotglasses:/$()/
+DOTCHA_META_APP_ID = 0
+DOTCHA_META_CLIENT_TOKEN =
 #include? "Local.xcconfig"

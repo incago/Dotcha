@@ -3,6 +3,24 @@ import XCTest
 
 @MainActor
 final class CameraTests: XCTestCase {
+    func testMetaChannelAcceptsOnlyConfiguredUniversalLink() throws {
+        let endpoint = "https://beta.example.org/wearables"
+        let url = try XCTUnwrap(URL(string: endpoint + "?code=abc&state=123"))
+        XCTAssertTrue(MetaCallback.accepts(url, configured: endpoint))
+        XCTAssertFalse(MetaCallback.accepts(url, configured: nil))
+        XCTAssertFalse(MetaCallback.accepts(url, configured: "dotglasses://"))
+        for other in ["http://beta.example.org/wearables", endpoint + "/extra",
+                      "https://beta.example.org.evil.com/wearables", "https://other@beta.example.org/wearables",
+                      "https://beta.example.org:444/wearables", "dotglasses://registration"] {
+            XCTAssertFalse(MetaCallback.accepts(try XCTUnwrap(URL(string: other)), configured: endpoint))
+        }
+    }
+
+    func testDeveloperBuildKeepsMetaCustomScheme() throws {
+        XCTAssertTrue(MetaCallback.accepts(try XCTUnwrap(URL(string: "dotglasses://registration?state=123")),
+                                           configured: "dotglasses://"))
+    }
+
     private func heldCamera(duration: Duration = .seconds(60), owner: UUID = UUID()) throws -> CameraModel {
         let model = CameraModel()
         model.useDemo(true)

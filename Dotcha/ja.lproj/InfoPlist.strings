@@ -1,4 +1,5 @@
 "NSBluetoothAlwaysUsageDescription" = "グラスに接続してカメラを操作します。";
+"NSCameraUsageDescription" = "接続したメガネのカメラで目の前の景色をプレビューし、撮影した写真を質問と一緒に自分のDotに送信できます。";
 "NSLocalNetworkUsageDescription" = "Wi-Fiでグラスからプレビュー映像と写真を受信します。";
 "NSMicrophoneUsageDescription" = "通話中に音声をChatGPTのDotに送信します。";
 "NSPhotoLibraryAddUsageDescription" = "保存をタップした写真をライブラリに追加します。";

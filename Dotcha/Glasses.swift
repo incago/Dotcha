@@ -3,6 +3,21 @@ import MWDATCore
 import MWDATCamera
 import UIKit
 
+enum MetaCallback {
+    static let address = (Bundle.main.object(forInfoDictionaryKey: "MWDAT") as? [String: Any])?["AppLinkURLScheme"] as? String
+    static var usesChannel: Bool { address?.hasPrefix("https://") == true }
+
+    static func accepts(_ url: URL, configured: String?) -> Bool {
+        if configured == "dotglasses://" { return url.scheme == "dotglasses" }
+        guard let configured, let expected = URLComponents(string: configured),
+              expected.scheme == "https", let host = expected.host, !host.isEmpty,
+              let incoming = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              incoming.scheme == "https", incoming.host?.lowercased() == host.lowercased(),
+              incoming.user == nil, incoming.password == nil, incoming.port == nil else { return false }
+        return incoming.percentEncodedPath == expected.percentEncodedPath
+    }
+}
+
 extension CameraModel {
     func configure() {
         guard !simulated else { return }
@@ -151,13 +166,16 @@ extension CameraModel {
             switch error {
             case .metaAINotInstalled: issue = tr("먼저 Meta AI 앱을 설치하고 안경을 연결하세요.")
             case .alreadyRegistered: registered = true
-            default: issue = tr("등록 실패 · Meta AI 개발자 모드를 확인하세요. %@", error.localizedDescription)
+            default:
+                issue = MetaCallback.usesChannel
+                    ? tr("등록 실패 · Meta 초대를 수락한 계정과 테스트 채널을 확인하세요. %@", error.localizedDescription)
+                    : tr("등록 실패 · Meta AI 개발자 모드를 확인하세요. %@", error.localizedDescription)
             }
         }
     }
 
     func open(_ url: URL) async {
-        guard !simulated, url.scheme == "dotglasses" else { return }
+        guard !simulated, MetaCallback.accepts(url, configured: MetaCallback.address) else { return }
         if !configured { configure() }
         guard configured else { return }
         do { _ = try await Wearables.shared.handleUrl(url) }

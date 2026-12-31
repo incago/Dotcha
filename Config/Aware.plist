@@ -41,11 +41,11 @@
 			<true/>
 		</dict>
 		<key>AppLinkURLScheme</key>
-		<string>dotglasses://</string>
+		<string>$(DOTCHA_META_CALLBACK)</string>
 		<key>ClientToken</key>
-		<string></string>
+		<string>$(DOTCHA_META_CLIENT_TOKEN)</string>
 		<key>MetaAppID</key>
-		<string>0</string>
+		<string>$(DOTCHA_META_APP_ID)</string>
 		<key>TeamID</key>
 		<string>$(DEVELOPMENT_TEAM)</string>
 	</dict>
@@ -59,6 +59,8 @@
 	<array>
 		<string>_bonjour._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Dotcha uses the camera on your connected glasses to preview a scene and take photos you can send to your Dot with a question.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Receive live previews and photos from your glasses over Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>

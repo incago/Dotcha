@@ -1,4 +1,5 @@
 "NSBluetoothAlwaysUsageDescription" = "查找并连接眼镜以控制相机。";
+"NSCameraUsageDescription" = "Dotcha 使用已连接眼镜的摄像头预览眼前的画面并拍照。你可以将照片和问题一起发送给你的 Dot。";
 "NSLocalNetworkUsageDescription" = "通过 Wi-Fi 接收眼镜的实时预览和照片。";
 "NSMicrophoneUsageDescription" = "通话时将你的语音发送给 ChatGPT 中的 Dot。";
 "NSPhotoLibraryAddUsageDescription" = "点按保存时将照片添加到图库。";

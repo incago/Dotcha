@@ -652,3 +652,14 @@
 "안경 촬영 버튼 준비 완료" = "Glasses capture button ready";
 "버튼 입력 · 준비 또는 전송 중이라 촬영 안 함" = "Button pressed while preparing or sending · No photo taken";
 "촬영 버튼 다시 연결" = "Reconnect capture button";
+"Meta 테스트 초대를 수락하고 Meta AI 앱에서 안경을 연결하세요." = "Accept the Meta test invitation and connect your glasses in the Meta AI app.";
+"등록 실패 · Meta 초대를 수락한 계정과 테스트 채널을 확인하세요. %@" = "Registration failed. Check the account that accepted the Meta invitation and the test channel. %@";
+"로그인 없이 데모 체험" = "Try demo without signing in";
+"오프라인 데모" = "Offline demo";
+"데모 통화 시작" = "Start demo call";
+"예시 화면입니다. 마이크와 카메라를 사용하지 않고 외부로 전송하지 않아요." = "This is a simulation. The microphone and camera stay off. Nothing is sent.";
+"무엇이 보여요?" = "What do you see?";
+"햇빛 아래 보라색 자전거가 있어요." = "I see a purple bicycle in the sunshine.";
+"예시 답변 보기" = "Show sample answer";
+"다시 체험하기" = "Try again";
+"데모 종료" = "End demo";

@@ -52,6 +52,7 @@ struct ControlLabel: View {
 
 struct CameraView: View {
     @Bindable var model: CameraModel
+    @State private var offlineDemo = false
     @State private var preferences = false
     @State private var diagnostics = false
     @State private var voice = false
@@ -84,6 +85,9 @@ struct CameraView: View {
         }
         .tint(.ink)
         .accessibilityHidden(voice)
+        .sheet(isPresented: $offlineDemo, onDismiss: showOngoingCall) {
+            OfflineDemo()
+        }
         .modifier(VoiceSessionEvents(account: account, camera: model))
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active, !checkedStartup else { return }
@@ -110,6 +114,7 @@ struct CameraView: View {
         }
         .onChange(of: account.call.busy) { _, started in
             guard started, !voice else { return }
+            if offlineDemo { offlineDemo = false; return }
             if preferences || diagnostics {
                 preferences = false
                 diagnostics = false
@@ -332,6 +337,12 @@ struct CameraView: View {
         } else if !opensDialer && account.browser.web == nil && !hasSavedDot {
             Text(tr("%@는 ChatGPT에 연결하는 비공식 앱입니다.", AppIdentity.name))
                 .font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.center)
+        }
+        if !ready && !restoring && !account.call.busy && !account.busy {
+            Button { offlineDemo = true } label: {
+                Label(tr("로그인 없이 데모 체험"), systemImage: "play.circle")
+                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }.accessibilityIdentifier("offlineDemo")
         }
         if ready && model.glassesLinked != true && !model.simulated {
             Text(tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
@@ -562,7 +573,11 @@ private struct Finder: View {
     var hint: String {
         if model.simulated && model.mode == .full { return tr("미리보기 없이 모의 사진 한 장을 받습니다.") }
         if model.simulated { return tr("테스트 패턴으로 촬영과 수신을 연습합니다.") }
-        if !model.registered { return tr("Meta AI 앱에서 안경을 연결하고\n개발자 모드를 켜 주세요.") }
+        if !model.registered {
+            return MetaCallback.usesChannel
+                ? tr("Meta 테스트 초대를 수락하고 Meta AI 앱에서 안경을 연결하세요.")
+                : tr("Meta AI 앱에서 안경을 연결하고\n개발자 모드를 켜 주세요.")
+        }
         if model.phase == .starting { return tr("안경을 착용하고 Wi-Fi 연결을 허용하세요.") }
         if model.mode == .full { return tr("미리보기 없이 안경에서 사진 한 장을 받습니다.") }
         return tr("연결하면 안경 카메라의 실시간 화면이 여기에 표시됩니다.")
@@ -625,6 +640,100 @@ private struct PhotoReview: View {
                 .accessibilityIdentifier("photoBytes")
             Text(String(format: tr("%.2f초"), shot.elapsed)).foregroundStyle(Color.ink)
                 .accessibilityIdentifier("photoElapsed")
+        }
+    }
+}
+
+// This walkthrough has no reference to the camera, microphone, login or call services.
+private struct OfflineDemo: View {
+    private enum Step { case ready, live, review, answer }
+    @State private var step = Step.ready
+    @State private var muted = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var expression: CallExpression {
+        if step == .answer { return .speaking(0.6) }
+        return muted ? .muted : .listening(0.35)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 22) {
+                    if step == .ready {
+                        DotAvatar(size: 160)
+                        Text(tr("안경으로 보고, %@에게 물어보세요.", "Dot")).font(.title2.bold())
+                    } else {
+                        CallPortrait(name: "Dot", state: expression, animate: !reduceMotion && scenePhase == .active)
+                        if step == .review || step == .answer {
+                            ZStack {
+                                LinearGradient(colors: [.indigo.opacity(0.24), .cyan.opacity(0.12)],
+                                               startPoint: .top, endPoint: .bottom)
+                                Image(systemName: "sun.max.fill").font(.title).foregroundStyle(.orange)
+                                    .offset(x: 74, y: -56)
+                                Image(systemName: "bicycle").font(.system(size: 78, weight: .medium))
+                                    .foregroundStyle(Color.indigo).offset(y: 18)
+                            }
+                            .frame(height: 184).clipShape(RoundedRectangle(cornerRadius: 22))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(tr("햇빛 아래 보라색 자전거가 있어요."))
+                            Text(tr("무엇이 보여요?")).font(.headline)
+                            if step == .answer {
+                                Text(tr("햇빛 아래 보라색 자전거가 있어요."))
+                                    .padding().background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                                    .accessibilityIdentifier("demoAnswer")
+                            }
+                        }
+                    }
+                    Text(tr("예시 화면입니다. 마이크와 카메라를 사용하지 않고 외부로 전송하지 않아요."))
+                        .font(.subheadline).foregroundStyle(Color.detail)
+                    actions
+                }.multilineTextAlignment(.center).padding(22).frame(maxWidth: .infinity)
+            }
+            .navigationTitle(tr("오프라인 데모"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("닫기")) { dismiss() }.accessibilityIdentifier("demoClose")
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if step != .ready {
+                    HStack(spacing: 30) {
+                        Button { muted.toggle() } label: {
+                            Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
+                                .frame(width: 62, height: 62).background(Color.surface, in: Circle())
+                        }
+                        .accessibilityLabel(muted ? tr("음소거 해제") : tr("음소거"))
+                        .accessibilityIdentifier("demoMute")
+                        Button { dismiss() } label: {
+                            Image(systemName: "phone.down.fill").foregroundStyle(.white)
+                                .frame(width: 62, height: 62).background(.red, in: Circle())
+                        }
+                        .accessibilityLabel(tr("데모 종료")).accessibilityIdentifier("demoEnd")
+                    }.font(.title2).padding().frame(maxWidth: .infinity).background(.bar)
+                }
+            }
+        }.tint(.ink)
+    }
+
+    @ViewBuilder private var actions: some View {
+        switch step {
+        case .ready:
+            Button { step = .live } label: { Label(tr("데모 통화 시작"), systemImage: "phone.fill") }
+                .buttonStyle(Primary()).accessibilityIdentifier("demoStart")
+        case .live:
+            Button { step = .review } label: { Label(tr("한 장 촬영"), systemImage: "camera.fill") }
+                .buttonStyle(Primary()).accessibilityIdentifier("demoPhoto")
+        case .review:
+            Button(tr("예시 답변 보기")) { step = .answer }
+                .buttonStyle(Primary()).accessibilityIdentifier("demoAsk")
+            Button(tr("취소")) { step = .live }.frame(minHeight: 44)
+        case .answer:
+            Button(tr("다시 체험하기")) { muted = false; step = .live }
+                .buttonStyle(Primary()).accessibilityIdentifier("demoAgain")
         }
     }
 }

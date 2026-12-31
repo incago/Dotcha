@@ -9,6 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "Dotcha"
 LANGUAGES = ("en", "ko", "ja", "zh-Hans", "es")
+# Keep this list independent of the tables. SDK references also trigger ITMS-90683.
+REQUIRED_PURPOSES = {
+    "NSBluetoothAlwaysUsageDescription", "NSCameraUsageDescription",
+    "NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription",
+    "NSPhotoLibraryAddUsageDescription", "NSSpeechRecognitionUsageDescription",
+}
 PLACEHOLDERS = re.compile(r"%(?:@|d|\.\d+f|%)|\$\{applicationName\}")
 
 
@@ -48,6 +54,8 @@ def main():
             check(not diff, f"{language} {name}: {diff}")
         print(f"{name} · {len(base)} entries in each of {len(LANGUAGES)} languages")
 
+    missing = REQUIRED_PURPOSES - tables["InfoPlist"].keys()
+    check(not missing, f"Missing privacy purpose strings: {sorted(missing)}")
     for variant in ("Aware", "SoftAP"):
         info = plistlib.loads((ROOT / "Config" / f"{variant}.plist").read_bytes())
         check(info["CFBundleDevelopmentRegion"] == "en", f"{variant} default language")

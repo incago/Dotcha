@@ -1,0 +1,8 @@
+// Copy to TestFlight.local.xcconfig only when configuring a Meta test channel.
+// These client values are embedded in the app. Never use an app secret or a user token.
+DOTCHA_META_APP_ID = 0
+DOTCHA_META_CLIENT_TOKEN =
+// Host only. Enter the same HTTPS address ending in /wearables in Meta.
+DOTCHA_META_DOMAIN =
+// Uncomment the next line after filling all three settings.
+// #include "MetaChannel.xcconfig"

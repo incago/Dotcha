@@ -8,6 +8,23 @@ final class CaptureTests: XCTestCase {
         app.launch()
     }
 
+    func testOfflineDemoRequiresNoAccountOrGlasses() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        launch(app, language: "en", locale: "en_US")
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 15), id)
+            button.tap()
+        }
+        for id in ["offlineDemo", "demoStart", "demoMute", "demoPhoto", "demoAsk"] { tap(id) }
+        XCTAssertTrue(app.staticTexts["demoAnswer"].waitForExistence(timeout: 5))
+        for id in ["demoAgain", "demoEnd", "offlineDemo", "demoClose"] { tap(id) }
+        XCTAssertTrue(app.buttons["dotVoice"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["callOptions"].exists)
+    }
+
     func testLocalizedDotchaHome() {
         continueAfterFailure = false
         for (language, locale, fetch, name) in [

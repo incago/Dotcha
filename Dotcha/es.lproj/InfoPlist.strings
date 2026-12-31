@@ -1,4 +1,5 @@
 "NSBluetoothAlwaysUsageDescription" = "Busca tus gafas y se conecta a ellas para controlar la cámara.";
+"NSCameraUsageDescription" = "Dotcha usa la cámara de tus gafas conectadas para mostrar una vista previa y tomar fotos que puedes enviar a tu Dot junto con una pregunta.";
 "NSLocalNetworkUsageDescription" = "Recibe la vista previa y las fotos de tus gafas por Wi-Fi.";
 "NSMicrophoneUsageDescription" = "Envía tu voz a tu Dot de ChatGPT durante la llamada.";
 "NSPhotoLibraryAddUsageDescription" = "Añade una foto a tu fototeca cuando pulses Guardar.";

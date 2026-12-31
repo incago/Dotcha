@@ -3,10 +3,12 @@
 import argparse
 import json
 import plistlib
+import re
 from pathlib import Path
 import subprocess
+import tempfile
 
-from verify_localizations import LANGUAGES, read_table
+from verify_localizations import LANGUAGES, REQUIRED_PURPOSES, read_table
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,46 @@ def check(condition, detail):
 
 def inspect(products, configuration):
     app = products / f"{configuration}-iphoneos" / "Dotcha.app"
+    return inspect_app(app, configuration)
+
+
+def channel_config():
+    path = ROOT / "Config/TestFlight.local.xcconfig"
+    check(path.is_file(), "먼저 Config/TestFlight.local.xcconfig.example을 복사하세요.")
+    lines = [line.strip() for line in path.read_text().splitlines()]
+    values = {key.strip(): value.strip() for key, value in
+              (line.split("=", 1) for line in lines if "=" in line and not line.startswith("//"))}
+    app_id = values.get("DOTCHA_META_APP_ID", "")
+    token = values.get("DOTCHA_META_CLIENT_TOKEN", "")
+    host = values.get("DOTCHA_META_DOMAIN", "")
+    check(re.fullmatch(r"[1-9][0-9]*", app_id), "Meta 프로젝트의 App ID가 필요합니다.")
+    check(token and not re.search(r"[\s$<>]|//|^YOUR_|^CHANGE_ME", token, re.I), "Meta Client Token을 확인하세요.")
+    check(re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host)
+          and not re.search(r"(^|\.)example\.(com|net|org)$|\.(example|invalid|test)$", host),
+          "직접 관리하는 도메인 이름을 소문자로 입력하세요.")
+    check('#include "MetaChannel.xcconfig"' in lines, "MetaChannel.xcconfig 포함 줄의 주석을 해제하세요.")
+    return app_id, token, host
+
+
+def verify_meta(meta, entitlements, require_channel):
+    app_id, token = str(meta.get("MetaAppID", "")), meta.get("ClientToken", "")
+    callback = meta.get("AppLinkURLScheme")
+    check(meta.get("TeamID") and meta["TeamID"] == entitlements.get("com.apple.developer.team-identifier"),
+          "Meta TeamID와 Apple 서명 팀이 다릅니다.")
+    if app_id in ("", "0") and not token:
+        check(not require_channel, "개발자 모드용 빌드는 일반 안경 테스터에게 배포할 수 없습니다.")
+        check(callback == "dotglasses://", "Meta 개발자 모드 콜백")
+        print("Meta 개발자 모드용 설정 · 일반 테스터용 채널 미설정")
+        return
+    expected_id, expected_token, host = channel_config()
+    check((app_id, token) == (expected_id, expected_token), "Meta 프로젝트 설정 불일치")
+    check(callback == f"https://{host}/wearables", "Meta Universal Link")
+    check(f"applinks:{host}" in entitlements.get("com.apple.developer.associated-domains", []),
+          "Associated Domains 서명 권한")
+    print("Meta 로컬 설정 일치 · 실제 도메인 연결 및 채널 등록은 별도 확인이 필요합니다.")
+
+
+def inspect_app(app, configuration, require_channel=False):
     check(app.is_dir(), f"{app} 빌드를 찾을 수 없습니다.")
     verification = subprocess.run(["codesign", "--verify", "--deep", "--strict", app])
     check(verification.returncode == 0, f"{configuration} 앱 서명과 Mac의 인증서 신뢰 상태를 확인하세요.")
@@ -35,6 +77,11 @@ def inspect(products, configuration):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     check(info["CFBundleSupportedPlatforms"] == ["iPhoneOS"], "iPhoneOS 대상")
     check(info["CFBundleDevelopmentRegion"] == "en", "영어 기본 언어")
+    # App Store Connect checks the bundle itself even with localized InfoPlist.strings.
+    defaults = read_table("en", "InfoPlist")
+    for key in sorted(REQUIRED_PURPOSES):
+        check(key in defaults and info.get(key) == defaults[key],
+              f"{configuration} · Info.plist · {key} 누락 또는 기본 문구 불일치")
     for language in LANGUAGES:
         for table in ("Localizable", "InfoPlist", "AppShortcuts"):
             packaged = app / f"{language}.lproj" / f"{table}.strings"
@@ -45,12 +92,12 @@ def inspect(products, configuration):
         check(info.get(name) == "Dotcha", f"{configuration} 앱 이름 · {name}")
     schemes = [scheme for entry in info.get("CFBundleURLTypes", [])
                for scheme in entry.get("CFBundleURLSchemes", [])]
-    check("dotglasses" in schemes and info["MWDAT"]["AppLinkURLScheme"] == "dotglasses://",
-          "Meta AI 연결 주소")
+    check("dotglasses" in schemes, "기존 앱 URL 스킴")
+    verify_meta(info["MWDAT"], entitlements, require_channel)
     for name in ("HotspotConfiguration", "wifi-info"):
         check(entitlements.get("com.apple.developer.networking." + name) is True, name)
     key = "com.apple.developer.wifi-aware"
-    if configuration == "Debug":
+    if configuration in ("Debug", "Release"):
         check(entitlements.get(key) == ["Subscribe"], "Wi-Fi Aware 구독 권한")
         expected = plistlib.loads((ROOT / "Config/Aware.plist").read_bytes())
         check(info.get("WiFiAwareServices") == expected["WiFiAwareServices"], "Aware 서비스")
@@ -85,10 +132,79 @@ def inspect(products, configuration):
     return info["CFBundleIdentifier"], version
 
 
+def inspect_archive(archive, require_channel=False):
+    app = archive / "Products" / "Applications" / "Dotcha.app"
+    bundle, version = inspect_app(app, "Release", require_channel)
+    record = plistlib.loads((archive / "Info.plist").read_bytes())["ApplicationProperties"]
+    check(bundle == record["CFBundleIdentifier"] and not bundle.startswith("com.example."), "아카이브 번들 ID")
+    check(version == (record["CFBundleShortVersionString"], record["CFBundleVersion"]), "아카이브 버전")
+    check((archive / "dSYMs" / "Dotcha.app.dSYM").is_dir(), "앱 디버그 심볼")
+    check(not any(app.rglob("*.xctest")), "테스트 번들 포함 여부")
+    check(not any(app.rglob("*.xcconfig")), "로컬 설정 파일 포함 여부")
+    manifest = plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes())
+    check(any(item["NSPrivacyAccessedAPIType"] == "NSPrivacyAccessedAPICategoryUserDefaults"
+              and "CA92.1" in item["NSPrivacyAccessedAPITypeReasons"]
+              for item in manifest["NSPrivacyAccessedAPITypes"]), "앱 설정 API 사용 사유")
+    info = plistlib.loads((app / "Info.plist").read_bytes())
+    check(info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon"), "앱 아이콘")
+    print("로컬 아카이브 검사 통과")
+    return bundle, version
+
+
+def inspect_ipa(ipa, expected, require_channel):
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(["ditto", "-x", "-k", ipa, folder], check=True)
+        app = Path(folder) / "Payload/Dotcha.app"
+        bundle, version = inspect_app(app, "Release", require_channel)
+        check((bundle, version) == expected, "아카이브와 IPA의 번들 ID 및 버전")
+        ent = plistlib.loads(subprocess.run(["codesign", "-d", "--entitlements", ":-", app],
+                                            check=True, capture_output=True).stdout)
+        profile = plistlib.loads(subprocess.run(["security", "cms", "-D", "-i", app / "embedded.mobileprovision"],
+                                                check=True, capture_output=True).stdout)
+        check(not profile.get("ProvisionedDevices") and not profile.get("ProvisionsAllDevices")
+              and ent.get("beta-reports-active") and not ent.get("get-task-allow"), "TestFlight 배포 서명")
+        domains = "com.apple.developer.associated-domains"
+        if domains in ent:
+            check(profile["Entitlements"].get(domains), "배포 프로파일의 Associated Domains 권한")
+        elif not profile["Entitlements"].get(domains):
+            print("테스트 채널용 서명에는 Associated Domains 권한이 포함된 프로파일이 필요합니다.")
+        app_id = ent["application-identifier"]
+        check(app_id == profile["Entitlements"]["application-identifier"] and
+              app_id.endswith("." + bundle), "배포 프로파일의 앱 ID")
+        opts = plistlib.loads((ipa.parent / "ExportOptions.plist").read_bytes())
+        check(opts["method"] == "app-store-connect" and not opts.get("testFlightInternalTestingOnly"),
+              "외부 테스트용 내보내기")
+        check(plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes()) ==
+              plistlib.loads((ROOT / "Dotcha/PrivacyInfo.xcprivacy").read_bytes()), "IPA 개인정보 매니페스트")
+        print("IPA 배포 서명 검사 통과 · Apple 업로드 및 심사 제외")
+        return app_id
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("products", nargs="?", type=Path, default=ROOT / ".build/DD/Build/Products")
+    parser.add_argument("--archive", type=Path, help="Check a local Dotcha Release .xcarchive instead of device builds")
+    parser.add_argument("--ipa", type=Path, help="Verify a local Xcode export against its archive")
+    parser.add_argument("--require-meta-channel", action="store_true", help="Reject developer mode")
+    parser.add_argument("--write-aasa", action="store_true", help="Prepare a local association file from the signed IPA")
     args = parser.parse_args()
+    if (args.write_aasa and not args.ipa) or (args.ipa and not args.archive):
+        parser.error("--write-aasa requires --ipa. --ipa requires --archive.")
+    if args.archive:
+        expected = inspect_archive(args.archive, args.require_meta_channel)
+        if args.ipa:
+            app_id = inspect_ipa(args.ipa, expected, args.require_meta_channel)
+            if args.write_aasa:
+                file = ROOT / ".build/testflight/site/.well-known/apple-app-site-association"
+                file.parent.mkdir(parents=True, exist_ok=True)
+                data = {"applinks": {"details": [{"appIDs": [app_id], "components": [{"/": "/wearables"}]}]}}
+                file.write_text(json.dumps(data, indent=2) + "\n")
+                print(f"로컬 도메인 연결 파일 생성 · {file}")
+        raise SystemExit(0)
+    if args.require_meta_channel:
+        channel_config()
+        print("Meta 로컬 설정 형식 검사 통과 · 빌드와 채널은 별도로 확인하세요.")
+        raise SystemExit(0)
     aware = inspect(args.products, "Debug")
     soft_ap = inspect(args.products, "SoftAP")
     check(aware == soft_ap, "두 빌드의 번들 ID 또는 버전이 다릅니다.")

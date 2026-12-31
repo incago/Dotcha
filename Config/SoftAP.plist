@@ -55,6 +55,8 @@
 	<array>
 		<string>_bonjour._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Dotcha uses the camera on your connected glasses to preview a scene and take photos you can send to your Dot with a question.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Receive live previews and photos from your glasses over Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>
