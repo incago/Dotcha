@@ -77,6 +77,8 @@ En la primera línea pega tu Team ID. La segunda identifica tu app de forma úni
 
 *Ejemplos del simulador. En lugar de Luna aparecerá el nombre de tu Dot.*
 
+A partir de la compilación 59, toca el engranaje en la pantalla de inicio y abre **Ajustes → Idioma**. El ejemplo de comando de voz cambia según el idioma elegido.
+
 ## 5. Conecta tu Dot
 
 Toca **Iniciar sesión en ChatGPT**, comprueba la dirección e inicia sesión. Al volver a `chatgpt.com`, espera a que termine la carga y pulsa **Cargar mi Dot**. Si el teclado tapa el botón, toca **Listo** junto a la dirección. Comprueba el nombre en la pantalla de inicio. **Mando de gafas** se activa por defecto y puede pedir acceso al micrófono. **Llamar a [nombre]** llama de inmediato. El icono de controles deslizantes abre las opciones sin llamar. Para escuchar por las gafas, elígelas primero como salida de audio en el Centro de control. Cuelga con el botón rojo.
@@ -86,7 +88,7 @@ Toca **Iniciar sesión en ChatGPT**, comprueba la dirección e inicia sesión. A
 1. Enlaza las gafas en **Meta AI**, activa Bluetooth y Wi-Fi y comprueba que figuren como conectadas. Ponte las gafas y mantén el teléfono desbloqueado.
 2. Entra en el [Wearables Developer Center][meta] con la cuenta vinculada a Meta AI. Sigue las [instrucciones de inicio][dat] para registrarte como desarrollador, revisar las condiciones y crear una organización o vincular cuentas si se solicita. Si debes crear un proyecto, usa tu organización, selecciona iOS e introduce tu Bundle ID y `dotglasses://` en los campos correspondientes. En esta [configuración de desarrollo][registration] deja `MetaAppID` en `0` y `ClientToken` vacío. No hacen falta credenciales de producción ni un canal de distribución.
 3. En **Meta AI → Ajustes → tus gafas conectadas → Developer Mode** activa el interruptor y espera si se reinician. Este [ajuste de las gafas][mode] es independiente del modo de desarrollador del iPhone. Los menús pueden variar según la versión.
-4. En Dotcha toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve. Si ya ves **Conectar cámara**, omite el registro. Selecciona **Vista previa → Conectar cámara**. Permite el acceso a Bluetooth, la red local y la cámara de las gafas. Introduce el código Wi-Fi Aware solo en el teléfono. **Cámara lista** confirma la conexión. Prueba con un objeto sin datos privados y detén la cámara antes de llamar.
+4. En la pantalla de inicio de Dotcha, abre **Configurar cámara de las gafas · Opcional** y toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve. Si ya ves **Conectar cámara**, omite el registro. Selecciona **Vista previa → Conectar cámara**. Permite el acceso a Bluetooth, la red local y la cámara de las gafas. Introduce el código Wi-Fi Aware solo en el teléfono. **Cámara lista** confirma la conexión. Prueba con un objeto sin datos privados y detén la cámara antes de llamar.
 5. Al usar solo la cámara, las fotos no se envían a ChatGPT. Durante una llamada, una orden de voz puede enviar una foto directamente. Lee primero la [guía de llamadas y del mando](../../README.es.md). Para usar el mando, deja la app en segundo plano. **Pista siguiente** en el Centro de control también puede iniciar una llamada.
 
 <a name="fix"></a>

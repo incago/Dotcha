@@ -77,6 +77,8 @@ Use your Team ID on the first line. The second is your app’s unique identifier
 
 *Simulator examples. Luna stands in for your Dot.*
 
+In build 59 or later, use the gear on the home screen to open **Settings → Language**. The example phrase changes with the language.
+
 ## 5. Connect your Dot when you’re ready
 
 Tap **Sign in to ChatGPT**. Check the site address before signing in. After returning to `chatgpt.com`, wait for loading to finish and tap **Load my Dot**. Tap **Done** if the keyboard covers it. Check the name on the home screen. **Glasses remote** turns on by default and may request microphone access. **Call [name]** dials immediately. Tap the sliders beside it for call options without dialing. If you’re using glasses, first select them as the audio output in Control Center. End with the red button.
@@ -86,7 +88,7 @@ Tap **Sign in to ChatGPT**. Check the site address before signing in. After retu
 1. Pair your glasses in **Meta AI**, turn on Bluetooth and Wi-Fi, and confirm that the glasses show as connected. Wear them and keep your phone unlocked.
 2. Sign in to the [Wearables Developer Center][meta] with the account linked to Meta AI. Follow the [setup prompts][dat] for developer access, terms and any requested organization or account linking. If asked to create a project, use your own organization, select iOS and use your bundle ID and `dotglasses://` wherever requested. For this [developer-mode build][registration], leave `MetaAppID` at `0` and `ClientToken` empty. No production credentials or release channel are needed for this flow.
 3. In **Meta AI → Settings → your connected glasses → Developer Mode**, turn it on and wait for any restart. This [glasses setting][mode] is separate from iPhone Developer Mode. Menus vary by app version.
-4. In Dotcha tap **Register glasses in Meta AI**, approve and return. If **Connect camera** is visible, skip registration. Choose **Preview → Connect camera**. Allow Bluetooth, local network and glasses camera access. Enter any Wi-Fi Aware code only on the phone. **Ready to shoot** confirms the connection. Try a nonprivate object and stop the camera before calling.
+4. On the Dotcha home screen, expand **Set up glasses camera · Optional** and tap **Register glasses in Meta AI**, approve and return. If **Connect camera** is visible, skip registration. Choose **Preview → Connect camera**. Allow Bluetooth, local network and glasses camera access. Enter any Wi-Fi Aware code only on the phone. **Ready to shoot** confirms the connection. Try a nonprivate object and stop the camera before calling.
 5. Camera-only shots stay local unless you choose to share them. A hands-free command during a call can send a photo directly. Read the [call and remote instructions](../../README.md) first. Keep the app in the background for the remote. **Next Track** in Control Center can also dial.
 
 <a name="fix"></a>

@@ -13,13 +13,23 @@ Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的
 
 | 首页 | 通话中 | 发送前确认 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/zh-Hans/home.png" width="260" alt="首页的相机和通话按钮"> | <img src="docs/screenshots/zh-Hans/call.png" width="260" alt="通话时拍照、静音和挂断"> | <img src="docs/screenshots/zh-Hans/review.png" width="260" alt="预览照片和编辑问题"> |
+| [<img src="docs/screenshots/zh-Hans/home.png" width="260" alt="首页眨眼的云朵表示已可通话，拨号按钮旁是通话选项">](docs/screenshots/zh-Hans/home.png) | [<img src="docs/screenshots/zh-Hans/call.png" width="260" alt="通话中的拍照、静音和挂断按钮">](docs/screenshots/zh-Hans/call.png) | [<img src="docs/screenshots/zh-Hans/review.png" width="260" alt="查看照片并编辑要发送的问题">](docs/screenshots/zh-Hans/review.png) |
 
-*截图来自 iOS 模拟器，使用模拟眼镜和示例数据。*
+*以下为构建版本 60 在 iOS 模拟器中的截图，使用模拟眼镜和示例数据。TestFlight 分发的版本可能有所不同。* [放大查看应用界面](https://incago.github.io/?lang=zh-Hans#tour)
+
+在首页轻点带有 Dot 名称的通话按钮即可拨号。轻点旁边的滑块图标可打开**通话选项**。通话时选择**拍一张**，可以在发送前编辑问题。开启免提和**用眼镜拍摄键直接发送**后，短按一次眼镜顶部的按钮就会立即发送照片，锁屏时也一样。
 
 > 这是一个独立的实验性项目。通话和图片提问使用 ChatGPT 的非官方网页接口，可能因账号权限或服务变更而无法使用。通话需要联网，并且你的个人 Dot 必须已开通通话功能。使用现有的 ChatGPT 账号即可，无需单独申请 OpenAI API 密钥。
 
-## 语言
+<a name="语言"></a>
+
+## 语言、图标和通话诊断
+
+| 设置 | 语言和拍照口令示例 | 诊断报告 · 构建版本 60 |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/zh-Hans/settings.png" width="260" alt="设置中的同步主屏幕图标开关">](docs/screenshots/zh-Hans/settings.png) | [<img src="docs/screenshots/zh-Hans/language.png" width="260" alt="选择简体中文并查看“用眼镜看一下”的口令示例">](docs/screenshots/zh-Hans/language.png) | [<img src="docs/screenshots/zh-Hans/report.png" width="260" alt="两次短按、一次拍摄请求和一条已受理消息的记录">](docs/screenshots/zh-Hans/report.png) |
+
+**为什么按了两次，只发送了一张照片？** 下次拨号前，打开**速度与电量 → 查看诊断报告**。在示例中，应用收到了两次按键信号。第二次按下时，第一张照片还在上传，因此应用记录了“正在拍摄或发送”，并跳过了第二次拍摄。在时间线中查看编号 **#1** 的记录，即可追踪从请求拍摄到确认附件的全过程。按键统计不包括语音指令。
 
 从构建版本 59 起，打开 Dotcha 的**设置 → 语言**，即可选择简体中文、英语、韩语、日语或西班牙语，并查看相应语言的拍照口令示例。选择**跟随 iPhone** 可使用 iOS 为 Dotcha 设置的语言。ChatGPT 和 Meta AI 的语言需单独设置。
 
@@ -103,7 +113,7 @@ open Dotcha.xcodeproj
 ## 设置、排错与隐私
 
 - 通话时，轻点右上角的 **···** 即可查看通话连接和语音和按钮诊断。
-- 从构建版本 60 开始，请在下次拨号前打开**速度与电量 → 查看诊断报告**，对比应用收到的短按次数、拍摄请求数和消息受理数。未到达应用的信号无法统计。时间线为每次免提拍摄请求编号，在内存中保留最近 400 条记录。请在分享前确认内容。报告不含照片、音频、对话内容或设备名称。
+- 从构建版本 60 开始，请在下次拨号前打开**速度与电量 → 查看诊断报告**，对比应用收到的短按次数、拍摄请求数、照片接收数和消息受理数。未到达应用的信号无法统计。时间线为每次免提拍摄请求编号，在内存中保留最近 400 条记录。请在分享前确认内容。报告不含照片、音频、对话内容或设备名称。
 - **设置 → 免提照片 → 照片传输** 可调整免提上传图片的长边。标准为 1,600 px，节省为 1,280 px。手动提问使用标准模式。可在 **速度与电量** 查看各阶段耗时。
 - 如果预览暂时回到启动或等待状态，Dotcha 会在原有的 60 秒内等待最多 1.2 秒，让连接恢复。展开上一次拍摄的记录可查看连接保持了多久，以及下一次拍摄是否复用了该连接。**拍摄期间的会话检查用时**显示会话检查与照片准备重叠的时间。
 - 展开照片记录，可分别查看文件上传和消息提交时等待响应头、读取正文和验证响应的用时。响应头下方可能会显示两项明细，均已计入等待响应头的时间。首字节用时包含发送请求和等待服务器响应的时间。JPEG 优化节省量指保持分辨率和画质设置不变时减少的文件大小。

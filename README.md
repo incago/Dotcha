@@ -11,15 +11,25 @@ Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can
 
 **[Build from source with Xcode](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix) · [Personal use license](LICENSE)
 
-[Install](#install) · [Connect the glasses](#connect-the-glasses) · [Make a call](#make-a-call) · [Ask about a photo](#ask-about-a-photo) · [Go hands-free](#go-hands-free) · [Troubleshooting](#troubleshooting)
+[Settings and call report](#language-icon-and-call-report) · [Install](#install) · [Connect the glasses](#connect-the-glasses) · [Make a call](#make-a-call) · [Ask about a photo](#ask-about-a-photo) · [Go hands-free](#go-hands-free) · [Troubleshooting](#troubleshooting)
 
 | Home | Voice call | Photo review |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/en/home.png" width="260" alt="Dotcha home screen with a cloud wearing round glasses, camera controls and the call button"> | <img src="docs/screenshots/en/call.png" width="260" alt="Active call with mute, end call and glasses controls"> | <img src="docs/screenshots/en/review.png" width="260" alt="A sample photo and an editable question during a call"> |
+| [<img src="docs/screenshots/en/home.png" width="260" alt="Home with the call-ready wink and call options">](docs/screenshots/en/home.png) | [<img src="docs/screenshots/en/call.png" width="260" alt="In-call photo, mute and end-call controls">](docs/screenshots/en/call.png) | [<img src="docs/screenshots/en/review.png" width="260" alt="Review a sample photo and edit the question">](docs/screenshots/en/review.png) |
 
-*These iOS Simulator screenshots use mock glasses and sample data.*
+*Build 60 on the iOS Simulator with simulated glasses and sample data. TestFlight builds may differ.* [Explore the screens](https://incago.github.io/?lang=en#tour)
 
-## Language
+Tap **Call [name]** on the home screen to dial. The sliders beside it open **Call options** without dialing. **Take a photo** lets you edit the question before sending. With hands-free and **Send with glasses button** enabled, a single short press sends a photo immediately, even while locked.
+
+<a name="language"></a>
+
+## Language, icon and call report
+
+| Settings | Language and voice command | Diagnostic report · Build 60 |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/en/settings.png" width="260" alt="Settings with optional Home Screen icon sync">](docs/screenshots/en/settings.png) | [<img src="docs/screenshots/en/language.png" width="260" alt="Language picker with the example Check with my glasses">](docs/screenshots/en/language.png) | [<img src="docs/screenshots/en/report.png" width="260" alt="Two button presses, one photo request and one accepted message">](docs/screenshots/en/report.png) |
+
+**Why did two presses send only one photo?** Open **Speed and battery → View diagnostic report** before your next call. In this example, Dotcha received both presses. The second arrived during upload, so the app logged **Capturing or sending** and skipped it. Follow **#1** from the request to the attachment confirmation. The button totals exclude voice commands.
 
 In build 59 and later, open **Settings → Language** in Dotcha. Choose English, Korean, Japanese, Simplified Chinese or Spanish, or select **Follow iPhone** to use the iOS preference for Dotcha. The screen shows a sample camera command in your chosen language.
 
@@ -194,7 +204,7 @@ Set this up once. A Bluetooth automation runs on a new connection. If the glasse
 
 - **Settings** is available from the home screen gear. **Photo upload** sets the maximum long edge for hands-free JPEGs. **Standard** uses 1,600 px for finer detail. **Economy** uses 1,280 px and lower JPEG quality. Manual questions use Standard. The original camera capture is unchanged.
 - During a call, tap **···** at the top right to open **Speed and battery** for connection and voice and button diagnostics, capture, upload and message timings. A subsequent audio signal may belong to another part of the conversation. Check the answer yourself when measuring response time.
-  - In build 60, open **View diagnostic report** before the next call. The button summary counts short presses received by Dotcha. Compare them with photo requests and message receipts. A press that never reaches the app cannot be counted. The timeline keeps up to 400 events in memory and numbers each hands-free photo request. Review the snapshot before sharing. It excludes photos, audio, conversations and device names.
+  - In build 60, open **View diagnostic report** before the next call. The button summary counts short presses received by Dotcha. Compare them with photo requests, photos received and messages accepted. A press that never reaches the app cannot be counted. The timeline keeps up to 400 events in memory and numbers each hands-free photo request. Review the snapshot before sharing. It excludes photos, audio, conversations and device names.
   - Expand a hands-free photo to see how long the app waited for the glasses camera to close after JPEG conversion. If the preview stays connected, the app skips the wait for camera shutdown and shows the remaining time on the call screen.
   - If the preview briefly returns to a starting or waiting state, Dotcha gives the same stream up to 1.2 seconds to recover within the original 60-second window. Expand the previous shot to see how long the preview stayed open and whether the next shot reused it.
   - For up to 60 seconds after connecting a call or receiving a photo message receipt, Quick capture can start checking the conversation when the glasses accept a shutter request. The app can use that lookup once for the same photo within one second. **Room check during capture** shows how much of the lookup overlapped photo preparation. Both upload and message submission check the current account and destination before writing.

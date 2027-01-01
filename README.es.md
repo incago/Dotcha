@@ -13,13 +13,23 @@ Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. D
 
 | Inicio | Llamada | Revisión de la foto |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/es/home.png" width="260" alt="Acceso a la cámara y a las llamadas"> | <img src="docs/screenshots/es/call.png" width="260" alt="Controles de cámara, micrófono y llamada"> | <img src="docs/screenshots/es/review.png" width="260" alt="Foto y pregunta antes de enviarlas"> |
+| [<img src="docs/screenshots/es/home.png" width="260" alt="Inicio con el guiño que indica que puedes llamar y el botón de opciones">](docs/screenshots/es/home.png) | [<img src="docs/screenshots/es/call.png" width="260" alt="Controles para hacer una foto, silenciar el micrófono y colgar">](docs/screenshots/es/call.png) | [<img src="docs/screenshots/es/review.png" width="260" alt="Vista previa de la foto y edición de la pregunta">](docs/screenshots/es/review.png) |
 
-*Capturas del simulador de iOS con gafas simuladas y datos de ejemplo.*
+*Capturas de la compilación 60 en el simulador de iOS con gafas simuladas y datos de ejemplo. La versión de TestFlight puede ser distinta.* [Ampliar las pantallas](https://incago.github.io/?lang=es#tour)
+
+Toca **Llamar a [nombre]** para llamar o el botón de al lado para abrir **Opciones de llamada**. Con **Hacer foto** puedes editar la pregunta antes de enviarla. Si activas el modo manos libres y **Enviar con el botón de las gafas**, una pulsación breve del botón superior envía la foto al instante, incluso con el iPhone bloqueado.
 
 > Dotcha es un proyecto independiente y experimental. Las llamadas y las preguntas con foto utilizan interfaces web no oficiales de ChatGPT que pueden cambiar o dejar de funcionar. Necesitas conexión a internet y una cuenta con llamadas habilitadas para tu Dot personal. Puedes usar tu sesión de ChatGPT sin una clave de la API de OpenAI.
 
-## Idioma
+<a name="idioma"></a>
+
+## Idioma, icono e informe de diagnóstico
+
+| Ajustes | Idioma y comando de voz | Informe de diagnóstico · Compilación 60 |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/es/settings.png" width="260" alt="Ajuste para sincronizar el icono de inicio">](docs/screenshots/es/settings.png) | [<img src="docs/screenshots/es/language.png" width="260" alt="Selección de español con el ejemplo Mira con mis gafas">](docs/screenshots/es/language.png) | [<img src="docs/screenshots/es/report.png" width="260" alt="Dos pulsaciones breves, una solicitud de captura y un mensaje aceptado">](docs/screenshots/es/report.png) |
+
+**¿Por qué solo se envió una foto si pulsé dos veces?** Antes de volver a llamar, abre **Velocidad y batería → Ver informe de diagnóstico**. En el ejemplo, la app detectó ambas pulsaciones. La segunda llegó mientras se subía la primera foto, así que Dotcha registró **Captura o envío en curso** y omitió la segunda captura. Sigue el número **#1** en la cronología desde la solicitud hasta la confirmación del archivo adjunto. El recuento del botón excluye los comandos de voz.
 
 A partir de la compilación 59, abre **Ajustes → Idioma** en Dotcha. Elige español, inglés, coreano, japonés o chino simplificado, o selecciona **Usar idioma del iPhone** para seguir la preferencia de iOS para Dotcha. Verás un ejemplo de orden de cámara en el idioma elegido. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
 
@@ -103,7 +113,7 @@ Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitárt
 ## Ajustes, problemas y privacidad
 
 - Durante la llamada, toca **···** arriba a la derecha para ver el diagnóstico de la conexión y los comandos de voz.
-- Desde la compilación 60, abre **Velocidad y batería → Ver informe de diagnóstico** antes de la siguiente llamada. Compara las pulsaciones breves recibidas con las fotos solicitadas y los mensajes aceptados. Las señales que no llegan a la app no se pueden contar. La cronología numera las solicitudes de fotos en manos libres y conserva hasta 400 eventos en memoria. Revisa el informe antes de compartirlo. No incluye fotos, audio, conversaciones ni nombres de dispositivos.
+- Desde la compilación 60, abre **Velocidad y batería → Ver informe de diagnóstico** antes de la siguiente llamada. Compara las pulsaciones breves recibidas con las solicitudes de captura, las fotos recibidas y los mensajes aceptados. Las señales que no llegan a la app no se pueden contar. La cronología numera las solicitudes de fotos en manos libres y conserva hasta 400 eventos en memoria. Revisa el informe antes de compartirlo. No incluye fotos, audio, conversaciones ni nombres de dispositivos.
 - **Ajustes → Fotos manos libres → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.
 - Si la vista previa vuelve al estado de inicio o espera, Dotcha aguarda hasta 1,2 segundos dentro del plazo original de 60 segundos. Abre el registro de la foto anterior para ver cuánto duró la conexión y si se reutilizó. **Verificación del chat durante la captura** indica cuánto tiempo coincidió la comprobación del chat con la preparación de la foto.
 - Abre una foto para consultar el tiempo hasta recibir las cabeceras, la lectura del cuerpo y la verificación, tanto para el archivo como para el mensaje. Si aparecen dos tiempos adicionales bajo las cabeceras, ya están incluidos en ese intervalo. El tiempo hasta el primer byte incluye el envío y la espera del servidor. El ahorro de JPEG indica cuánto se redujo el archivo con la misma resolución y el mismo ajuste de calidad.
