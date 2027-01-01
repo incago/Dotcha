@@ -140,6 +140,39 @@ final class CaptureTests: XCTestCase {
         XCTAssertEqual(phone.label, "내 Dot 불러오기")
     }
 
+    func testLicensesWithoutAccount() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-darkUI"]
+        launch(app)
+        let settings = app.buttons["preferences"]
+        XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["사용 설정"].waitForExistence(timeout: 10))
+
+        func openRow(_ id: String) {
+            let button = app.buttons[id]
+            for _ in 0..<7 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable, id)
+            button.tap()
+        }
+        openRow("licenses")
+        let licenses = app.navigationBars["라이선스"]
+        XCTAssertTrue(licenses.waitForExistence(timeout: 10))
+        snapshot(app, "Licenses")
+        for (file, phrase) in [
+            ("LICENSE", "Dotcha Personal Use License"),
+            ("DotWatch-LICENSE.txt", "MIT License"),
+            ("WebRTC-LICENSE.txt", "The WebRTC project authors")
+        ] {
+            openRow("license." + file)
+            let text = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 5), file)
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(licenses.waitForExistence(timeout: 5))
+        }
+    }
+
     func testAutomationSetupShowsStepsAndShortcutsLink() {
         continueAfterFailure = false
         let app = XCUIApplication()

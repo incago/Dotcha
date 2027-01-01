@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9D1CA81B297A4E2B880A78D3 /* LicenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3308175BC09345599CBD9D2A /* LicenseView.swift */; };
+		2D69F7F0F6894A5FBA3600C4 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = B01493DB197C4561934559DD /* LICENSE */; };
 		00CB980BE5D39276F052C44B /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C023C69139E094118A9179 /* Preferences.swift */; };
 		08AD648D6DA4851FA893DC66 /* VoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7C36AF80E36B3AB0204B87 /* VoiceTests.swift */; };
 		08FBB76A2E0125B5887BA9BD /* Glasses.swift in Sources */ = {isa = PBXBuildFile; fileRef = F745C29458B3AD8D7C4868EC /* Glasses.swift */; };
@@ -79,6 +81,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		3308175BC09345599CBD9D2A /* LicenseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseView.swift; sourceTree = "<group>"; };
+		B01493DB197C4561934559DD /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		0B3FAFC813EEDF198A028957 /* HandsFreeReady.wav */ = {isa = PBXFileReference; includeInIndex = 1; path = HandsFreeReady.wav; sourceTree = "<group>"; };
 		0B913BDCB7102259A4ECD2FB /* Aware.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Aware.plist; sourceTree = "<group>"; };
 		0E23A4E8BA27FCBA4EB0ECFE /* VisualTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisualTests.swift; sourceTree = "<group>"; };
@@ -222,6 +226,7 @@
 		6E48DB4F5CD1C028B5B93361 = {
 			isa = PBXGroup;
 			children = (
+				B01493DB197C4561934559DD /* LICENSE */,
 				28BAF98868414137A51217F1 /* Products */,
 				031EF1528BCD047ACECE58E1 /* Frameworks */,
 				E1F2F1A92745D70AD042EC08 /* Config */,
@@ -235,6 +240,7 @@
 			isa = PBXGroup;
 			children = (
 				CFB7B7F718E543E9A3AA8DAB /* Localization.swift */,
+				3308175BC09345599CBD9D2A /* LicenseView.swift */,
 				0D829D6B63E245EA92C74488 /* Localizable.strings */,
 				74E4EAC8FABD4CFCB40EDDF9 /* InfoPlist.strings */,
 				07E04BA63D374D9C93ABCEAA /* AppShortcuts.strings */,
@@ -440,6 +446,7 @@
 				B30607F91FCE4745AEEA80CA /* PrivacyInfo.xcprivacy in Resources */,
 				2F1C4E97B96428DDD344FF58 /* Assets.xcassets in Resources */,
 				A26852D426DECE530358FF82 /* DotWatch-LICENSE.txt in Resources */,
+				2D69F7F0F6894A5FBA3600C4 /* LICENSE in Resources */,
 				951D046EB2D97E56EBFC6C4A /* Signal.js in Resources */,
 				1040DEE56971308A7CE099FB /* WebRTC-LICENSE.txt in Resources */,
 				6B1949946CB7D8D91B11445B /* RemoteReady.wav in Resources */,
@@ -501,6 +508,7 @@
 				4F3151A733393B8F9D74BA6E /* SessionMetrics.swift in Sources */,
 				BEBDE25419DFE9A7A786F25A /* MetricsView.swift in Sources */,
 				00CB980BE5D39276F052C44B /* Preferences.swift in Sources */,
+				9D1CA81B297A4E2B880A78D3 /* LicenseView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

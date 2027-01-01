@@ -663,3 +663,15 @@
 "예시 답변 보기" = "Show sample answer";
 "다시 체험하기" = "Try again";
 "데모 종료" = "End demo";
+"라이선스" = "Licenses";
+"Dotcha 개인 사용 라이선스 v1.0" = "Dotcha Personal Use License v1.0";
+"비상업적 개인 용도로 코드를 공부하고 수정하거나 직접 빌드해 사용할 수 있어요. 복사본에는 라이선스와 저작권, 출처 표시를 유지해 주세요." = "You can study, modify, build and run Dotcha for your own noncommercial use. Keep the license, copyright notices and credits with your copies.";
+"상업적 이용, 무료 또는 유료 재배포, 앱 스토어 제출, 직접 만든 빌드의 TestFlight 배포에는 사전 서면 허가가 필요해요. 수정한 버전도 마찬가지예요." = "You need prior written permission for commercial use, redistribution (even for free), app store submissions or sharing your own builds via TestFlight. This also applies to modified versions.";
+"다른 제품이나 서비스의 브랜드로 Dotcha 이름, 로고, 앱 아이콘, 구름 캐릭터를 쓰려면 사전 서면 허가를 받아야 해요." = "You also need prior written permission to use the Dotcha name, logo, app icon or cloud character as branding for another product or service.";
+"공식 TestFlight 초대 링크는 공유해도 돼요. 공식 베타에는 기존 TestFlight 이용 조건이 적용돼요." = "You can share the public TestFlight link. The official beta remains subject to TestFlight’s terms.";
+"Dotcha 라이선스 원문" = "Full Dotcha license";
+"웹에서 라이선스 안내 보기" = "View license guide online";
+"GitHub에서 허가 요청하기" = "Request permission on GitHub";
+"요약과 영문 원문이 다르면 원문이 우선해요. GitHub 요청은 공개되므로 개인정보는 적지 마세요." = "If this summary differs from the English license, the English text governs. Requests on GitHub are public. Leave out personal details.";
+"오픈 소스 라이선스" = "Open source licenses";
+"라이선스 원문을 열 수 없어요" = "Unable to open the license";

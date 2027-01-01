@@ -344,6 +344,13 @@ struct PreferencesView: View {
                     LabeledContent(tr("메시지 접수"), value: tr("두 번"))
                     LabeledContent(tr("핸즈프리 중단"), value: tr("낮고 긴 소리"))
                 }.font(.subheadline)
+                Section(AppIdentity.name) {
+                    NavigationLink {
+                        LicenseView()
+                    } label: {
+                        Label(tr("라이선스"), systemImage: "doc.text")
+                    }.accessibilityIdentifier("licenses")
+                }
             }
             .navigationTitle(tr("사용 설정"))
             .navigationBarTitleDisplayMode(.inline)
