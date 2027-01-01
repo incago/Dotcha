@@ -89,48 +89,35 @@ struct QuickCaptureOptions: View {
     @Bindable var metrics: SessionMetrics
 
     var body: some View {
-        Toggle(isOn: $metrics.quickCapture) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(tr("빠른 촬영"), systemImage: "bolt.fill").labelStyle(.titleAndIcon)
-                Text(tr("요청할 때마다 한 장 찍어요. 작은 글씨를 읽으려면 빠른 촬영을 끄세요."))
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .tint(.green)
-        .accessibilityIdentifier("handsFreeQuickCapture")
+        option($metrics.quickCapture, tr("빠른 촬영"), "bolt.fill",
+               tr("미리보기로 빠르게 찍어요. 작은 글씨는 끄고 촬영하세요."))
+            .accessibilityIdentifier("handsFreeQuickCapture")
         if metrics.quickCapture {
-            Toggle(isOn: $metrics.keepCameraOpen) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(tr("카메라 연결 유지"), systemImage: "video").labelStyle(.titleAndIcon)
-                    Text(tr("사진을 받을 때마다 60초간 잠금 중에도 안경에서 iPhone으로 미리보기가 이어져요. 영상은 저장하거나 Dot에 보내지 않아요. 배터리 사용량이 늘 수 있어요."))
-                        .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .tint(.green)
-            .accessibilityIdentifier("handsFreeKeepCameraOpen")
+            option($metrics.keepCameraOpen, tr("카메라 연결 유지"), "video",
+                   tr("촬영 후 60초간 잠금 중에도 미리보기를 유지해요. 영상은 저장하거나 Dot에 보내지 않아요. 배터리 사용이 늘어요."))
+                .accessibilityIdentifier("handsFreeKeepCameraOpen")
             if metrics.keepCameraOpen {
-                Toggle(isOn: $metrics.prepareCameraOnStart) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(tr("첫 촬영 미리 준비"), systemImage: "camera.badge.clock")
-                            .labelStyle(.titleAndIcon)
-                        Text(tr("핸즈프리가 시작되면 잠금 중에도 안경 카메라를 열어요. 준비 후 60초간 기다리며 요청할 때만 한 장 찍어요."))
-                            .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .tint(.green)
-                .accessibilityIdentifier("handsFreePrepareCameraOnStart")
+                option($metrics.prepareCameraOnStart, tr("첫 촬영 미리 준비"), "camera.badge.clock",
+                       tr("핸즈프리 시작 시 잠금 중에도 카메라를 열고 60초간 대기해요. 요청할 때만 찍어요."))
+                    .accessibilityIdentifier("handsFreePrepareCameraOnStart")
             }
         }
-        Toggle(isOn: $metrics.sendWithShutter) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(tr("안경 촬영 버튼으로 바로 전송"), systemImage: "camera.fill")
-                    .labelStyle(.titleAndIcon)
-                Text(tr("실험 기능 · 핸즈프리 통화 중 안경 위 버튼을 짧게 한 번 누르면 잠금 중에도 사진 한 장과 설명 요청을 현재 Dot에 바로 보내요."))
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        option($metrics.sendWithShutter, tr("안경 촬영 버튼으로 바로 전송"), "camera.fill",
+               tr("실험 기능 · 핸즈프리 통화 중 안경 위 버튼을 짧게 한 번 누르면 잠금 중에도 사진 한 장과 설명 요청을 현재 Dot에 바로 보내요."))
+            .accessibilityIdentifier("handsFreeSendWithShutter")
+    }
+
+    private func option(_ enabled: Binding<Bool>, _ title: String, _ symbol: String, _ hint: String) -> some View {
+        Toggle(isOn: enabled) {
+            Label {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title).font(.body.weight(.medium))
+                    Text(hint).font(.footnote).foregroundStyle(Color.detail)
+                }.fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(Color.ink)
             }
-        }
-        .tint(.green)
-        .accessibilityIdentifier("handsFreeSendWithShutter")
+        }.tint(.green).padding(.vertical, 3)
     }
 }
 
@@ -308,8 +295,10 @@ private struct StandbyHistoryView: View {
 }
 
 struct PreferencesView: View {
-    let remote: GlassesRemote
-    @Bindable var metrics: SessionMetrics
+    let account: VoiceAccount
+    private var remote: GlassesRemote { account.remote }
+    @State private var confirmDisconnect = false
+    @State private var showMetrics = false
     @AppStorage("cueVolume") private var volume = CueVolume.regular.rawValue
     @AppStorage("quietStandby") private var quietStandby = false
     @AppStorage("compactHints") private var compactHints = false
@@ -317,7 +306,18 @@ struct PreferencesView: View {
 
     var body: some View {
         NavigationStack {
+            @Bindable var metrics = account.call.visual.metrics
             Form {
+                if let name = account.connectedName {
+                    Section(tr("계정 설정")) {
+                        DisclosureGroup {
+                            Button(tr("연결 해제"), role: .destructive) { confirmDisconnect = true }
+                                .disabled(account.busy || account.call.busy || account.request != nil)
+                        } label: {
+                            Label(name, systemImage: "person.crop.circle").privacySensitive()
+                        }
+                    }
+                }
                 Section {
                     StandbyLengthPicker(remote: remote)
                     if remote.standbyLength == .unlimited { StandbyNotice() }
@@ -329,27 +329,43 @@ struct PreferencesView: View {
                 Section {
                     QuickCaptureOptions(metrics: metrics)
                     PhotoSizePicker(selection: $metrics.size, segmented: false)
+                } header: { Text(tr("핸즈프리 사진")) }
+                Section {
                     Picker(tr("통화 중 안내음"), selection: $volume) {
                         ForEach(CueVolume.allCases, id: \.rawValue) { v in Text(v.title).tag(v.rawValue) }
                     }
                     Toggle(tr("간단한 사용 안내"), isOn: $compactHints).tint(.green)
-                } header: { Text(tr("핸즈프리")) } footer: {
+                } header: { Text(tr("통화 설정")) } footer: {
                     Text(tr("안내음 크기는 %@에서 재생하는 소리에만 적용됩니다. 안경의 촬영 표시와 통화 음량은 그대로 유지됩니다.", AppIdentity.name))
                 }
-                Section(tr("안내음 구분")) {
-                    LabeledContent(tr("리모컨 대기"), value: tr("길게 한 번, 짧게 한 번"))
-                    LabeledContent(tr("핸즈프리 준비"), value: tr("짧게 세 번"))
-                    LabeledContent(tr("촬영 확인 대기"), value: tr("올라갔다 내려가는 소리"))
-                    LabeledContent(tr("촬영 요청"), value: tr("한 번"))
-                    LabeledContent(tr("메시지 접수"), value: tr("두 번"))
-                    LabeledContent(tr("핸즈프리 중단"), value: tr("낮고 긴 소리"))
-                }.font(.subheadline)
+                Section {
+                    DisclosureGroup(tr("안내음 구분")) {
+                        LabeledContent(tr("리모컨 대기"), value: tr("길게 한 번, 짧게 한 번"))
+                        LabeledContent(tr("핸즈프리 준비"), value: tr("짧게 세 번"))
+                        LabeledContent(tr("촬영 확인 대기"), value: tr("올라갔다 내려가는 소리"))
+                        LabeledContent(tr("촬영 요청"), value: tr("한 번"))
+                        LabeledContent(tr("메시지 접수"), value: tr("두 번"))
+                        LabeledContent(tr("핸즈프리 중단"), value: tr("낮고 긴 소리"))
+                    }.font(.subheadline)
+                    Button { showMetrics = true } label: {
+                        Label(tr("속도와 배터리"), systemImage: "chart.bar")
+                    }.accessibilityIdentifier("settingsMetrics")
+                }
                 Section(AppIdentity.name) {
                     NavigationLink {
                         LicenseView()
                     } label: {
                         Label(tr("라이선스"), systemImage: "doc.text")
                     }.accessibilityIdentifier("licenses")
+                }
+            }
+            .sheet(isPresented: $showMetrics) {
+                MetricsView(call: account.call, remote: remote, metrics: metrics)
+            }
+            .confirmationDialog(tr("이 앱의 ChatGPT 로그인과 Dot 연결 정보, 종료 대기 중인 통화 기록을 지웁니다."),
+                                isPresented: $confirmDisconnect, titleVisibility: .visible) {
+                Button(tr("연결 해제"), role: .destructive) {
+                    if account.request == nil { account.reset(clear: true) }
                 }
             }
             .navigationTitle(tr("사용 설정"))
@@ -400,7 +416,7 @@ struct GlassesStatus: View {
     }
 
     private var status: String {
-        if !model.registered { return model.registering ? tr("등록 중") : tr("Meta AI 등록 필요") }
+        if !model.registered { return model.registering ? tr("등록 중") : tr("안경 카메라 미등록") }
         if model.glassesLinked == true { return tr("연결됨") }
         return model.glassesLinked == false ? tr("안경 연결 대기") : tr("등록 완료 · 연결 확인 중")
     }

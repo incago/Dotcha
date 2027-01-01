@@ -535,6 +535,7 @@ extension CameraTests {
         visual.metrics.prepareCameraOnStart = false
         visual.metrics.sendWithShutter = true
         visual.begin(PersonalDot(workspace: "workspace", id: "dot", thread: "thread", name: "Dot"), on: room)
+        XCTAssertFalse(visual.shutterReady)
         visual.startHandsFree(model, bluetooth: true, muted: false)
         model.backgrounded = true
         for _ in 0..<120 {
@@ -544,6 +545,7 @@ extension CameraTests {
         XCTAssertEqual(model.phase, .buttonStandby)
         XCTAssertNil(model.camera)
         XCTAssertEqual(model.shutter.status, .ready)
+        XCTAssertTrue(visual.shutterReady)
         guard model.shutter.status == .ready else { return }
         input.capture(pressType: .hold)
         input.capture(pressType: .doublePress)
@@ -577,6 +579,7 @@ extension CameraTests {
         // during the interruption, even when the phone remains in the background.
         model.checkHeldStream(.paused)
         XCTAssertEqual(model.shutter.status, .paused)
+        XCTAssertFalse(visual.shutterReady)
         XCTAssertTrue(visual.recognitionEvents.contains { $0.stage == .shutterPaused })
         input.capture(pressType: .shortPress)
         for _ in 0..<150 {
@@ -584,6 +587,7 @@ extension CameraTests {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(model.shutter.status, .ready)
+        XCTAssertTrue(visual.shutterReady)
         XCTAssertNotEqual(model.generation, session)
         XCTAssertEqual(model.phase, .buttonStandby)
         XCTAssertNil(model.camera)
@@ -602,6 +606,7 @@ extension CameraTests {
         XCTAssertEqual(model.phase, .holding)
         visual.metrics.sendWithShutter = false
         XCTAssertEqual(model.shutter.status, .off)
+        XCTAssertFalse(visual.shutterReady)
         input.capture(pressType: .shortPress)
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertEqual(visual.metrics.photos.count, 3)
@@ -615,6 +620,7 @@ extension CameraTests {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(model.shutter.status, .ready)
+        XCTAssertTrue(visual.shutterReady)
         input.capture(pressType: .shortPress)
         for _ in 0..<230 {
             if !visual.handsFree || (visual.sentCount == 4 && visual.armed && model.shutter.status == .ready) { break }
@@ -625,8 +631,10 @@ extension CameraTests {
         XCTAssertEqual(model.phase, .buttonStandby)
         XCTAssertNil(model.camera)
         XCTAssertEqual(model.shutter.status, .ready)
+        XCTAssertTrue(visual.shutterReady)
         visual.muted()
         XCTAssertEqual(model.shutter.status, .off)
+        XCTAssertFalse(visual.shutterReady)
         XCTAssertFalse(model.active)
         input.capture(pressType: .shortPress)
         visual.end()

@@ -25,6 +25,26 @@ final class CaptureTests: XCTestCase {
         XCTAssertFalse(app.buttons["callOptions"].exists)
     }
 
+    func testOptionalCameraSetupDoesNotBlockSignIn() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        app.launchArguments = ["-demo", "-previewMetaSetup", "-lightUI"]
+        launch(app)
+        let signIn = app.buttons["dotVoice"]
+        XCTAssertTrue(signIn.wait(for: \.isHittable, toEqual: true, timeout: 25))
+        XCTAssertTrue(app.staticTexts["안경 없이도 iPhone으로 통화할 수 있어요."].exists)
+        snapshot(app, "OptionalCamera")
+        app.buttons["glassesSetup"].firstMatch.tap()
+        let link = app.descendants(matching: .any)["metaBeta"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        XCTAssertTrue(signIn.isHittable)
+        snapshot(app, "MetaInvitation")
+        signIn.tap()
+        XCTAssertTrue(app.buttons["내 Dot 불러오기"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["통화 종료"].exists)
+    }
+
     func testLocalizedDotchaHome() {
         continueAfterFailure = false
         for (language, locale, fetch, name) in [
@@ -1135,6 +1155,11 @@ extension CaptureTests {
         XCTAssertTrue(app.buttons["한 장 촬영"].waitForExistence(timeout: 10))
         XCTAssertFalse(send.exists)
         XCTAssertFalse(app.staticTexts["메시지 접수 · 사진 첨부 확인"].exists)
+        XCTAssertFalse(app.buttons["통화 연결 진단"].exists)
+        let details = app.buttons["voiceMetrics"]
+        XCTAssertTrue(details.isHittable)
+        XCTAssertLessThanOrEqual(details.frame.maxY, app.scrollViews.firstMatch.frame.minY)
+        snapshot(app, "CallControls")
         XCTAssertTrue(app.buttons["통화 종료"].isHittable)
         app.buttons["통화 종료"].tap()
     }

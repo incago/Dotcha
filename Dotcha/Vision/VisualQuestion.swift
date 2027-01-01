@@ -389,13 +389,19 @@ extension VisualTransport {
         syncShutter()
     }
 
+    // The readiness indicator and the hardware press must agree, including
+    // during handovers where the SDK still reports the old button as ready.
+    var shutterReady: Bool {
+        guard handsFree, armed, phase == .ready, metrics.sendWithShutter,
+              destination != nil, validCamera, let camera, !camera.simulated,
+              camera.glassesLinked == true, camera.shutter.status == .ready else { return false }
+        return camera.matchesRequestedGlasses(camera.session?.deviceId)
+    }
+
     private func pressedShutter(_ owner: UUID) {
         guard owner == previewOwner, handsFree, metrics.sendWithShutter else { return }
         guard armed, phase == .ready else { note(.shutterIgnored); return }
-        guard destination != nil,
-              validCamera, let camera, !camera.simulated,
-              camera.glassesLinked == true, camera.shutter.status == .ready,
-              camera.matchesRequestedGlasses(camera.session?.deviceId) else { return }
+        guard shutterReady, let camera else { return }
         camera.shutter.acceptedPress()
         // A single press consents to one photo and a fixed prompt only.
         // Never append ambient speech or a pending voice confirmation.

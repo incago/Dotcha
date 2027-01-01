@@ -45,6 +45,7 @@ private struct TimingHeading: View {
 
 struct MetricsView: View {
     let call: DotCall
+    let remote: GlassesRemote
     @Bindable var metrics: SessionMetrics
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
@@ -53,6 +54,18 @@ struct MetricsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if call.busy || !call.recent.isEmpty || !remote.lastEvent.isEmpty || !call.visual.recognitionEvents.isEmpty {
+                    Section {
+                        connectionDetails
+                        if !call.visual.recognitionEvents.isEmpty { recognitionHistory }
+                        if let arrival = call.visual.arrival {
+                            let parts = [String(format: tr("수신 %.1f초"), arrival),
+                                         call.visual.delivered.map { String(format: tr("접수 %.1f초"), $0) },
+                                         call.visual.elapsed.map { String(format: tr("텍스트 %.1f초"), $0) }]
+                            Text(parts.compactMap { $0 }.joined(separator: " · ")).font(.footnote)
+                        }
+                    }
+                }
                 Section {
                     PhotoSizePicker(selection: $metrics.size, segmented: true)
                     QuickCaptureOptions(metrics: metrics)
@@ -82,6 +95,46 @@ struct MetricsView: View {
             }
             .onAppear { metrics.refresh() }
         }.tint(.ink)
+    }
+
+    private var connectionDetails: some View {
+        DisclosureGroup(tr("통화 연결 진단")) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let latency = call.latency, let ready = call.audioReady {
+                    Text(String(format: tr("iOS 오디오 %.2f초  ·  Dot 연결 %.2f초"), ready, latency)).font(.caption).foregroundStyle(.secondary)
+                }
+                if call.continuedInBackground { Label(tr("백그라운드 전환 기록"), systemImage: "lock").font(.caption) }
+                if !call.route.isEmpty { Text(call.route).font(.subheadline).privacySensitive() }
+                if !call.lastControl.isEmpty { Text(call.lastControl).font(.caption) }
+                if !call.serverStatus.isEmpty { Text(call.serverStatus).font(.footnote).foregroundStyle(.secondary) }
+                if !remote.lastEvent.isEmpty { Text(tr("최근 미디어 명령 · ") + remote.lastEvent).font(.caption) }
+                if !call.returnStatus.isEmpty || !remote.returnStatus.isEmpty {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label(tr("리모컨 복귀"), systemImage: "arrow.clockwise").font(.subheadline.bold())
+                        if !call.returnStatus.isEmpty { Text(call.returnStatus) }
+                        if !remote.returnStatus.isEmpty { Text(remote.returnStatus) }
+                        if !call.busy && !remote.armed { Text(tr("현재 대기 꺼짐")).foregroundStyle(.orange) }
+                    }
+                    .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14).background(Color.surface, in: RoundedRectangle(cornerRadius: 16))
+                }
+                if call.recoveries > 0 { Text(tr("일시 단절 복구 %@회", call.recoveries)) }
+            }.font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+        }.font(.subheadline)
+    }
+
+    private var recognitionHistory: some View {
+        DisclosureGroup(tr("음성 명령 진단")) {
+            ForEach(call.visual.recognitionEvents) { event in
+                HStack {
+                    Text(tr(event.stage.rawValue))
+                    Spacer()
+                    Text(event.time, format: .dateTime.hour().minute().second()).monospacedDigit()
+                }.font(.footnote).padding(.vertical, 3)
+            }
+            Text(tr("최근 6단계만 표시합니다. 음성이나 문장은 저장하지 않습니다."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func seconds(_ value: Double?) -> String {

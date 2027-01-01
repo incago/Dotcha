@@ -152,7 +152,7 @@ struct CameraView: View {
             voice = true
         }
         .sheet(isPresented: $preferences, onDismiss: showOngoingCall) {
-            PreferencesView(remote: account.remote, metrics: account.call.visual.metrics)
+            PreferencesView(account: account)
         }
         .sheet(isPresented: $diagnostics, onDismiss: showOngoingCall) { Diagnostics(model: model) }
         .fullScreenCover(isPresented: $voice) { VoiceView(account: account, camera: model) }
@@ -286,6 +286,9 @@ struct CameraView: View {
                        fetch: account.find, dismissKeyboard: { web.endEditing(true) }) {
                 LoginPage(view: web).id(ObjectIdentifier(web))
             }
+            .onChange(of: browser.signInReturnCount) {
+                if scenePhase == .active && !preferences { account.findAfterSignIn() }
+            }
         } else {
             #if DEBUG && targetEnvironment(simulator)
             LoginFrame(presented: true, origin: "chatgpt.com", loading: false, busy: false,
@@ -302,6 +305,13 @@ struct CameraView: View {
         }
     }
 
+    private var needsCameraSetup: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        if model.simulated && ProcessInfo.processInfo.arguments.contains("-previewMetaSetup") { return true }
+        #endif
+        return !model.registered && !model.simulated
+    }
+
     @ViewBuilder private var home: some View {
         let ready = opensDialer && account.selected != nil
         GeometryReader { proxy in
@@ -313,18 +323,30 @@ struct CameraView: View {
                     VStack(spacing: 6) {
                         Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.connectedName ?? tr("내 Dot과 통화하기"))
                             .font(.title.bold()).privacySensitive()
-                        Text(account.browser.needsLogin ? tr("ChatGPT에 로그인한 뒤 내 Dot을 불러오세요.") : tr("안경으로 보고, %@에게 물어보세요.", account.connectedName ?? "Dot"))
+                        Text(homeSubtitle)
                             .privacySensitive()
                             .font(.subheadline).foregroundStyle(Color.detail)
                     }.multilineTextAlignment(.center)
-                    GlassesStatus(model: model)
+                    if !needsCameraSetup || model.registering {
+                        GlassesStatus(model: model)
+                    }
                     Spacer(minLength: 20)
                     VStack(spacing: 0) {
                         if ready {
                             homeRemote
                             Divider().padding(.leading, ControlLabel.textInset)
                         }
-                        controls
+                        if !needsCameraSetup {
+                            controls
+                        } else {
+                            GlassesSetup(usesChannel: MetaCallback.usesChannel || model.simulated, registering: model.registering) {
+                                if model.simulated {
+                                    ControlLabel(title: tr("Meta AI에서 안경 등록"), symbol: "arrow.up.right")
+                                } else {
+                                    cameraButton.buttonStyle(.plain)
+                                }
+                            }
+                        }
                     }
                     .padding(.horizontal, 18)
                     .background(Color.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -365,6 +387,12 @@ struct CameraView: View {
             }
         }
         .disabled(scenePhase != .active || model.registering || account.busy || account.call.busy || account.request != nil)
+    }
+
+    private var homeSubtitle: String {
+        if account.browser.needsLogin { return tr("ChatGPT에 로그인한 뒤 내 Dot을 불러오세요.") }
+        if needsCameraSetup { return tr("안경 없이도 iPhone으로 통화할 수 있어요.") }
+        return tr("안경으로 보고, %@에게 물어보세요.", account.connectedName ?? "Dot")
     }
 
     private var homeRemote: some View {
@@ -455,6 +483,42 @@ struct CameraView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14))
         }.disabled(model.latest == nil || model.phase != .ready && model.active)
             .accessibilityLabel(tr("최근 사진"))
+    }
+}
+
+private struct GlassesSetup<Register: View>: View {
+    let usesChannel: Bool
+    let registering: Bool
+    @ViewBuilder let register: () -> Register
+    @State private var expanded = false
+
+    var body: some View {
+        Button { expanded.toggle() } label: {
+            HStack {
+                ControlLabel(title: tr("안경 카메라 설정 · 선택"), symbol: "eyeglasses")
+                Spacer(minLength: 6)
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.detail)
+            }.frame(minHeight: 54).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(registering)
+        .accessibilityIdentifier("glassesSetup")
+        .accessibilityValue(expanded ? tr("펼쳐짐") : tr("접힘"))
+        if expanded {
+            VStack(alignment: .leading, spacing: 6) {
+                if usesChannel {
+                    Text(tr("안경 카메라에만 Meta 초대가 필요해요. 초대를 수락한 뒤 등록하세요."))
+                    Link(destination: URL(string: "https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform")!) {
+                        Label(tr("Meta 베타 신청"), systemImage: "arrow.up.right")
+                            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    }.foregroundStyle(Color.ink).accessibilityIdentifier("metaBeta")
+                } else {
+                    Text(tr("Meta AI 앱에서 안경을 연결하고\n개발자 모드를 켜 주세요."))
+                }
+                Divider()
+                register()
+            }.font(.footnote).foregroundStyle(Color.detail).padding(.bottom, 8)
+        }
     }
 }
 
@@ -666,7 +730,7 @@ private struct OfflineDemo: View {
                         DotAvatar(size: 160)
                         Text(tr("안경으로 보고, %@에게 물어보세요.", "Dot")).font(.title2.bold())
                     } else {
-                        CallPortrait(name: "Dot", state: expression, animate: !reduceMotion && scenePhase == .active)
+                        CallPortrait(name: "Dot", state: expression, animate: !reduceMotion && scenePhase == .active, compactLayout: step != .live)
                         if step == .review || step == .answer {
                             ZStack {
                                 LinearGradient(colors: [.indigo.opacity(0.24), .cyan.opacity(0.12)],

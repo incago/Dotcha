@@ -207,6 +207,11 @@ struct LoginPage: UIViewRepresentable {
         return candidates.first { SavedDot($0) == saved }
     }
 
+    func findAfterSignIn() {
+        guard selected == nil, request == nil, !call.busy, browser.issue == nil else { return }
+        find()
+    }
+
     func find() {
         guard !busy, !browser.loading, browser.origin == "chatgpt.com", !browser.locked else { return }
         busy = true
@@ -406,8 +411,8 @@ struct VoiceView: View {
 
     @ViewBuilder private func sheetContent(_ page: Sheet) -> some View {
         switch page {
-        case .settings: PreferencesView(remote: remote, metrics: call.visual.metrics)
-        case .metrics: MetricsView(call: call, metrics: call.visual.metrics)
+        case .settings: PreferencesView(account: account)
+        case .metrics: MetricsView(call: call, remote: remote, metrics: call.visual.metrics)
         case .history: historyList
         }
     }
@@ -418,18 +423,13 @@ struct VoiceView: View {
                 if !call.busy {
                     Button { dismiss() } label: { ToolbarIcon(symbol: "xmark") }
                         .accessibilityLabel(tr("닫기")).disabled(account.busy)
-                } else if editingQuestion {
+                } else if editingQuestion || call.phase == .live {
                     Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                 }
                 Spacer()
                 if call.phase == .live, let since = call.since {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            Text(title).privacySensitive()
-                            Text(since, style: .timer).foregroundStyle(.secondary)
-                        }.fixedSize()
-                        Text(since, style: .timer).fixedSize()
-                    }.font(.headline).monospacedDigit()
+                    Text(since, style: .timer).font(.headline).monospacedDigit()
+                        .foregroundStyle(Color.detail).fixedSize()
                 } else {
                     Text(title).privacySensitive().font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -437,6 +437,12 @@ struct VoiceView: View {
                 if editingQuestion {
                     Button { editingQuestion = false } label: { ToolbarIcon(symbol: "checkmark") }
                         .accessibilityLabel(tr("질문 편집 완료"))
+                } else if call.phase == .live {
+                    Button { sheet = .metrics } label: { ToolbarIcon(symbol: "ellipsis") }
+                        .accessibilityIdentifier("voiceMetrics")
+                        .accessibilityLabel(tr("속도와 배터리"))
+                        .accessibilityHint(tr("통화 연결과 음성 명령 진단 보기"))
+                        .disabled(call.reconnecting)
                 } else if !call.busy {
                     Menu {
                         Button(tr("사용 설정"), systemImage: "gearshape") { sheet = .settings }
@@ -464,6 +470,9 @@ struct VoiceView: View {
                                issue: browser.issue, retry: { account.notice = nil; browser.open() },
                                fetch: account.find, dismissKeyboard: { view.endEditing(true) }) {
                         LoginPage(view: view).id(ObjectIdentifier(view))
+                    }
+                    .onChange(of: browser.signInReturnCount) {
+                        if scenePhase == .active && sheet == nil { account.findAfterSignIn() }
                     }
                     if restoring {
                         VStack(spacing: 18) {
@@ -743,7 +752,7 @@ struct VoiceView: View {
         return VStack(spacing: editingQuestion ? 6 : 18) {
             if call.phase == .live {
                 CallAvatar(call: call, name: dot.name, visible: scenePhase == .active && sheet == nil,
-                           compact: editingQuestion)
+                           compact: editingQuestion || call.reconnecting || call.visual.phase == .review)
                     .accessibilityIdentifier("callAvatar")
             }
             ScrollViewReader { proxy in
@@ -799,8 +808,10 @@ struct VoiceView: View {
                     }.disabled(call.phase == .ending).accessibilityLabel(tr("통화 종료"))
                 }.padding(.bottom, editingQuestion ? 0 : 20)
             } else {
-                Text(remote.autoEnabled ? tr("자동 시작은 리모컨 발신에만 적용됩니다.") : tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
-                    .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                if remote.autoEnabled || camera.glassesLinked != true {
+                    Text(remote.autoEnabled ? tr("자동 시작은 리모컨 발신에만 적용됩니다.") : tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
+                        .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                }
                 Button { account.placeCall(dot) } label: {
                     Label(account.callLabel, systemImage: "phone.fill")
                         .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
@@ -861,31 +872,14 @@ struct VoiceView: View {
                 if !call.busy, remote.armed, !remote.returnStatus.isEmpty {
                     Text(remote.returnStatus).font(.footnote).foregroundStyle(.secondary)
                 }
-                Button { sheet = .metrics } label: {
-                    HStack {
-                        ViewThatFits(in: .horizontal) {
-                            HStack {
-                                ControlLabel(title: tr("속도와 배터리"), symbol: "chart.bar").fixedSize()
-                                Spacer(minLength: 8)
-                                if let seconds = call.visual.metrics.photos.first?.accepted {
-                                    Text(String(format: tr("접수 %.2f초"), seconds)).monospacedDigit().fixedSize()
-                                }
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(tr("속도와 배터리"))
-                                if let seconds = call.visual.metrics.photos.first?.accepted {
-                                    Text(String(format: tr("접수 %.2f초"), seconds)).font(.footnote).monospacedDigit()
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
-                    }.font(.body).padding(.horizontal, 18).frame(minHeight: 48).contentShape(Rectangle())
-                }.accessibilityIdentifier("voiceMetrics")
-                if !call.visual.recognitionEvents.isEmpty { recognitionHistory }
-                if call.busy || !call.recent.isEmpty || !remote.lastEvent.isEmpty {
-                    connectionDetails
-                }
                 if !call.busy {
+                    Button { sheet = .metrics } label: {
+                        HStack {
+                            ControlLabel(title: tr("속도와 배터리"), symbol: "chart.bar")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+                        }.padding(.horizontal, 18).frame(minHeight: 48).contentShape(Rectangle())
+                    }.accessibilityIdentifier("voiceMetrics")
                     if !call.recent.isEmpty { history }
                 }
             }.frame(maxWidth: .infinity).id("dialerTop")
@@ -926,46 +920,6 @@ struct VoiceView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
         .padding(16).background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    private var connectionDetails: some View {
-        DisclosureGroup(tr("통화 연결 진단")) {
-            VStack(alignment: .leading, spacing: 10) {
-                if let latency = call.latency, let ready = call.audioReady {
-                    Text(String(format: tr("iOS 오디오 %.2f초  ·  Dot 연결 %.2f초"), ready, latency)).font(.caption).foregroundStyle(.secondary)
-                }
-                if call.continuedInBackground { Label(tr("백그라운드 전환 기록"), systemImage: "lock").font(.caption) }
-                if !call.route.isEmpty { Text(call.route).font(.subheadline).privacySensitive() }
-                if !call.lastControl.isEmpty { Text(call.lastControl).font(.caption) }
-                if !call.serverStatus.isEmpty { Text(call.serverStatus).font(.footnote).foregroundStyle(.secondary) }
-                if !remote.lastEvent.isEmpty { Text(tr("최근 미디어 명령 · ") + remote.lastEvent).font(.caption) }
-                if !call.returnStatus.isEmpty || !remote.returnStatus.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(tr("리모컨 복귀"), systemImage: "arrow.clockwise").font(.subheadline.bold())
-                        if !call.returnStatus.isEmpty { Text(call.returnStatus) }
-                        if !remote.returnStatus.isEmpty { Text(remote.returnStatus) }
-                        if !call.busy && !remote.armed { Text(tr("현재 대기 꺼짐")).foregroundStyle(.orange) }
-                    }
-                    .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14).background(Color.surface, in: RoundedRectangle(cornerRadius: 16))
-                }
-                if call.recoveries > 0 { Text(tr("일시 단절 복구 %@회", call.recoveries)) }
-            }.font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
-        }.font(.subheadline)
-    }
-
-    private var recognitionHistory: some View {
-        DisclosureGroup(tr("음성 명령 진단")) {
-            ForEach(call.visual.recognitionEvents) { event in
-                HStack {
-                    Text(tr(event.stage.rawValue))
-                    Spacer()
-                    Text(event.time, format: .dateTime.hour().minute().second()).monospacedDigit()
-                }.font(.footnote).padding(.vertical, 3)
-            }
-            Text(tr("최근 6단계만 표시합니다. 음성이나 문장은 저장하지 않습니다."))
-                .font(.caption).foregroundStyle(.secondary)
-        }
     }
 
     private var history: some View {
@@ -1108,7 +1062,7 @@ struct LoginFrame<Page: View>: View {
     private var hint: String {
         if busy { return tr("연결된 Dot을 확인하고 있어요.") }
         if loading { return tr("로그인 페이지를 여는 중이에요.") }
-        if ready { return tr("로그인을 마친 뒤 내 Dot을 불러오세요.") }
+        if ready { return tr("로그인 후 자동으로 연결되지 않으면 아래 버튼을 누르세요.") }
         return tr("로그인을 마치고 ChatGPT로 돌아오세요.")
     }
 

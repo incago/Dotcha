@@ -8,6 +8,8 @@ struct VisualPanel: View {
     let dot: PersonalDot
     private var bluetooth: Bool { call.bluetooth }
     @AppStorage("compactHints") private var compactHints = false
+    @AppStorage("seenCommandExamples") private var seenExamples = false
+    @State private var showExamples = false
     @State private var handsFreeConsent = false
     @State private var permission = false
     @FocusState.Binding var editing: Bool
@@ -28,23 +30,28 @@ struct VisualPanel: View {
                 handsFreeControls
             } else {
                 if visual.phase == .ready {
-                    Button { handsFreeConsent = true } label: {
-                        Label(tr("핸즈프리 켜기"), systemImage: "eyeglasses").frame(maxWidth: .infinity)
+                    let blocker = handsFreeBlocker
+                    let buttonHint = visual.metrics.sendWithShutter ? tr("안경 버튼으로 보내려면 핸즈프리를 켜세요.") : nil
+                    if let hint = blocker ?? buttonHint {
+                        Label(hint, systemImage: visual.metrics.sendWithShutter ? "camera" : "eyeglasses")
+                            .foregroundStyle(Color.detail).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("handsFreeHint")
                     }
-                    .buttonStyle(.bordered).controlSize(.large)
-                    .disabled(!bluetooth || !call.canListen || !camera.registered || camera.glassesID == nil || camera.simulated)
-                    if !bluetooth || !camera.registered || camera.glassesID == nil || camera.simulated {
-                        Text(tr("등록한 안경과 Bluetooth 통화 오디오가 필요합니다.")).foregroundStyle(.secondary)
+                    if blocker == nil {
+                        Button { handsFreeConsent = true } label: {
+                            Label(tr("핸즈프리 켜기"), systemImage: "eyeglasses").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered).controlSize(.large)
                     }
                 }
                 manualControls
             }
-            if let arrival = visual.arrival {
-                let parts = [String(format: tr("수신 %.1f초"), arrival),
-                             visual.delivered.map { String(format: tr("접수 %.1f초"), $0) },
-                             visual.elapsed.map { String(format: tr("텍스트 %.1f초"), $0) }]
-                Text(parts.compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-            }
+        }
+        .onChange(of: visual.handsFree, initial: true) { _, enabled in
+            showExamples = enabled && !compactHints && !seenExamples
+        }
+        .onChange(of: visual.phase) { _, phase in
+            if phase == .capturing { showExamples = false }
         }
         .font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(16)
         .background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
@@ -68,20 +75,44 @@ struct VisualPanel: View {
             }
             Button(tr("취소"), role: .cancel) {}
         } message: {
-            Text(tr("잠금 중에도 iPhone이 한국어 요청을 인식합니다. ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 %@의 ChatGPT 대화에 보냅니다. 통화 음성은 계속 Dot에 전달됩니다. 음소거나 통화 종료 시 꺼집니다.", dot.name))
+            let voiceNotice = tr("잠금 중에도 iPhone이 한국어 요청을 인식합니다. ‘안경으로’ 또는 ‘안경 카메라로’ 명확히 요청하면 바로, ‘이거 뭐야?’는 확인음 뒤 ‘찍어 줘’라고 답하면 사진 한 장과 처음 질문을 %@의 ChatGPT 대화에 보냅니다. 통화 음성은 계속 Dot에 전달됩니다. 음소거나 통화 종료 시 꺼집니다.", dot.name)
+            Text(visual.metrics.sendWithShutter
+                 ? voiceNotice + "\n\n" + tr("잠금 중에도 안경 위 버튼을 한 번 누르면 사진이 바로 전송돼요.")
+                 : voiceNotice)
         }
     }
 
+    private var handsFreeBlocker: String? {
+        if !camera.registered { return tr("안경 카메라를 쓰려면 홈에서 안경을 등록하세요.") }
+        if camera.glassesWorn == false || camera.glassesLinked == false {
+            return tr("안경을 착용하고 Meta AI에서 연결 상태를 확인하세요.")
+        }
+        if camera.glassesID == nil || camera.simulated {
+            return tr("등록한 안경과 Bluetooth 통화 오디오가 필요합니다.")
+        }
+        if !bluetooth { return tr("핸즈프리를 사용하려면 통화 오디오를 안경으로 전환하세요.") }
+        if !call.canListen { return tr("음소거를 해제하면 핸즈프리를 켤 수 있어요.") }
+        if camera.active { return tr("카메라 연결 중") }
+        return nil
+    }
+
+    private var transferTitle: String {
+        visual.phase == .posting ? tr("질문을 보내는 중") : tr("%@에게 사진을 보내는 중", dot.name)
+    }
+
     private var handsFreeControls: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             Label(tr("핸즈프리 켜짐 · 잠금 중에도 사용"), systemImage: "eyeglasses")
                 .font(.headline)
             if visual.metrics.sendWithShutter && visual.phase == .ready && visual.armed {
-                Label(camera.shutter.status.label, systemImage: "camera.fill")
-                    .foregroundStyle(camera.shutter.status == .ready ? Color.green : Color.secondary)
+                let shutter = camera.shutter.status
+                let ready = visual.shutterReady
+                let waiting = shutter == .off || (shutter == .ready && !ready)
+                Label(waiting ? tr("안경 촬영 버튼 연결 중") : shutter.label, systemImage: "camera.fill")
+                    .foregroundStyle(ready ? Color.readyText : Color.detail)
                     .font(.subheadline.weight(.medium))
                     .accessibilityIdentifier("glassesShutterState")
-                if camera.shutter.status == .paused || camera.shutter.status == .unavailable {
+                if shutter == .paused || shutter == .unavailable {
                     Button(tr("촬영 버튼 다시 연결")) { visual.reconnectShutter() }
                         .buttonStyle(.bordered).accessibilityIdentifier("reconnectGlassesShutter")
                 }
@@ -93,7 +124,7 @@ struct VisualPanel: View {
                     let remaining = max(0, Int((ContinuousClock.now.duration(to: until) / .seconds(1)).rounded(.up)))
                     Label(camera.preparingFirstPhoto ? tr("첫 촬영 준비 완료 · %@초", remaining) :
                             tr("카메라 연결 유지 중 · %@초", remaining), systemImage: "video.fill")
-                        .monospacedDigit().foregroundStyle(.green)
+                        .monospacedDigit().foregroundStyle(Color.readyText)
                 }
             } else if camera.preparingFirstPhoto {
                 ProgressView(tr("첫 촬영 준비 중"))
@@ -112,31 +143,32 @@ struct VisualPanel: View {
                 Text(tr("10초 안에 “찍어 줘”라고 말하세요.\n“취소”하거나 대답하지 않으면 찍지 않습니다."))
                 Button(tr("이번 질문 취소")) { visual.dismissConfirmation() }.buttonStyle(.bordered)
             } else if visual.phase == .ready {
-                if visual.metrics.quickCapture && camera.holdUntil == nil && !camera.preparingFirstPhoto {
-                    Label(visual.metrics.keepCameraOpen ? tr("촬영 후 60초간 연결 유지") : tr("빠른 촬영"),
-                          systemImage: "bolt.fill").font(.subheadline.weight(.medium))
+                if !visual.armed || !visual.metrics.sendWithShutter {
+                    Label(visual.armed ? tr("한국어 요청 대기 중") : tr("다음 요청 준비 중"), systemImage: "waveform")
+                        .foregroundStyle(Color.detail)
                 }
-                Label(visual.armed ? tr("한국어 요청 대기 중") : tr("다음 요청 준비 중"), systemImage: "waveform")
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 12) {
-                    Divider()
-                    command(tr("바로 전송"), example: "“\(CommandLanguage.current.primary)”")
-                    if !compactHints {
+                if visual.delivered != nil {
+                    Label(visual.attachmentConfirmed ? tr("사진이 첨부됐어요.") : tr("메시지 접수 · 사진 첨부 미확인"),
+                          systemImage: visual.attachmentConfirmed ? "checkmark.circle" : "exclamationmark.circle")
+                        .font(.subheadline.weight(.medium))
+                }
+                DisclosureGroup(isExpanded: $showExamples) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        command(tr("바로 전송"), example: "“\(CommandLanguage.current.primary)”")
                         command(tr("목소리로 확인"), example: tr("“이거 뭐야?” → 확인음 → “찍어 줘”"))
-                    }
-                    Divider()
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                Text(tr("사진 한 장과 처음 질문을 %@에게 보냅니다.", dot.name))
-                    .foregroundStyle(.secondary).privacySensitive()
-                Text(tr("대기 중 “핸즈프리 꺼 줘”로 종료")).font(.caption)
-                if visual.sentCount > 0 {
-                    Text(tr("접수 %@건 · ", visual.sentCount) + (visual.attachmentConfirmed ? tr("최근 사진 첨부 확인") : tr("최근 사진 첨부 미확인")))
+                        Text(tr("사진 한 장과 처음 질문을 %@에게 보냅니다.", dot.name)).privacySensitive()
+                        Text(tr("대기 중 “핸즈프리 꺼 줘”로 종료"))
+                    }.font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                        .onAppear { seenExamples = true }
+                } label: {
+                    Label(tr("음성 명령 예시"), systemImage: "waveform").frame(minHeight: 44)
                 }
             } else if visual.phase == .capturing {
                 ProgressView(camera.message)
                 if camera.progress > 0 { ProgressView(value: camera.progress) }
             } else {
-                ProgressView(visual.phase == .posting ? tr("질문 전송 중") : tr("사진 업로드 중"))
+                ProgressView(transferTitle).privacySensitive()
             }
             Button(tr("핸즈프리 끄기")) { visual.stopHandsFree() }.buttonStyle(.bordered).controlSize(.large)
         }
@@ -152,15 +184,19 @@ struct VisualPanel: View {
     @ViewBuilder private var manualControls: some View {
         switch visual.phase {
         case .ready:
-            actions {
-                Button { visual.capture(camera) } label: {
-                    Label(tr("한 장 촬영"), systemImage: "camera.fill").frame(maxWidth: .infinity)
-                }.buttonStyle(.borderedProminent).tint(.ink).foregroundStyle(Color.paper)
-                Button { permission = true } label: {
-                    Label(tr("말로 요청"), systemImage: "waveform").frame(maxWidth: .infinity)
-                }.buttonStyle(.bordered).disabled(!call.canListen)
-            }.controlSize(.large)
-            Text(tr("촬영 후 사진과 질문을 확인하고 보내세요.")).foregroundStyle(.secondary)
+            if camera.registered || camera.simulated {
+                actions {
+                    Button { visual.capture(camera) } label: {
+                        Label(tr("한 장 촬영"), systemImage: "camera.fill").frame(maxWidth: .infinity)
+                    }.buttonStyle(.borderedProminent).tint(.ink).foregroundStyle(Color.paper)
+                    if call.canListen {
+                        Button { permission = true } label: {
+                            Label(tr("말로 요청"), systemImage: "waveform").frame(maxWidth: .infinity)
+                        }.buttonStyle(.bordered)
+                    }
+                }.controlSize(.large)
+                Text(tr("촬영 후 사진과 질문을 확인하고 보내세요.")).foregroundStyle(.secondary)
+            }
         case .listening:
             ProgressView(tr("한국어 요청 듣는 중"))
             Text(tr("“안경으로 유통기한 읽어 줘”"))
@@ -185,7 +221,7 @@ struct VisualPanel: View {
                 reviewControls(for: shot.id)
             }
         case .uploading, .posting:
-            ProgressView(visual.phase == .uploading ? tr("사진 업로드 중") : tr("질문 전송 중"))
+            ProgressView(transferTitle).privacySensitive()
             Button(tr("전송 중단")) { visual.interruptRequest() }
         case .waiting, .delivered:
             Label(visual.receiptLabel, systemImage: "checkmark.circle").font(.headline)

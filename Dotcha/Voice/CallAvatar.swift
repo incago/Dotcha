@@ -135,10 +135,15 @@ struct CallAvatar: View {
     let name: String
     let visible: Bool
     let compact: Bool
+    @State private var nod = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CallPortrait(name: name, state: call.expression, animate: visible && !reduceMotion, compactLayout: compact)
+        CallPortrait(name: name, state: call.expression, animate: visible && !reduceMotion,
+                     compactLayout: compact, sending: [.uploading, .posting].contains(call.visual.phase), nod: nod)
+            .onChange(of: call.visual.attachmentConfirmed) { _, confirmed in
+                if confirmed && visible && !reduceMotion { nod += 1 }
+            }
             .onChange(of: [visible, reduceMotion], initial: true) {
                 call.showAvatar(visible, animateMic: !reduceMotion)
             }
@@ -151,26 +156,47 @@ struct CallPortrait: View {
     let state: CallExpression
     let animate: Bool
     var compactLayout = false
+    var sending = false
+    var nod = 0
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let compact = compactLayout || height == .compact || textSize.isAccessibilitySize
+        if compactLayout || height == .compact || textSize >= .xxLarge {
+            portrait(compact: true)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                portrait(compact: false).frame(minWidth: 310)
+                portrait(compact: true)
+            }
+        }
+    }
+
+    private func portrait(compact: Bool) -> some View {
         let moving = animate && state != .muted && state != .recovering
-        HStack(spacing: compact ? 10 : 20) {
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 8))
+        return layout {
             TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !moving)) { frame in
-                DotVoiceArtwork(size: compact ? 62 : 106, expression: state,
+                DotVoiceArtwork(size: compact ? 62 : 128, expression: state,
                                 seconds: frame.date.timeIntervalSinceReferenceDate, moving: moving)
                     .animation(moving ? .easeInOut(duration: 0.29) : nil, value: state)
             }
-            VStack(alignment: .leading, spacing: 6) {
+            .rotation3DEffect(.degrees(animate && sending ? -14 : 0), axis: (x: 1, y: 0, z: 0))
+            .animation(animate ? .easeInOut(duration: 0.32) : nil, value: sending)
+            .keyframeAnimator(initialValue: 0.0, trigger: nod) { view, dip in
+                view.offset(y: animate ? dip : 0)
+            } keyframes: { _ in
+                CubicKeyframe(7.0, duration: 0.15)
+                CubicKeyframe(0.0, duration: 0.24)
+            }
+            VStack(alignment: compact ? .leading : .center, spacing: 5) {
                 Text(name).font(compact ? .headline : .title2.weight(.semibold))
-                    .lineLimit(1).privacySensitive()
+                    .lineLimit(1).minimumScaleFactor(0.8).privacySensitive()
                 ViewThatFits(in: .horizontal) {
                     status(state.title).fixedSize()
                     if state == .muted { status(tr("음소거")).fixedSize() }
                     Text(state.title)
-                }.font(.subheadline).accessibilityLabel(state.title)
+                }.font(.subheadline).foregroundStyle(Color.detail).accessibilityLabel(state.title)
             }
         }
         .accessibilityElement(children: .combine)

@@ -44,7 +44,7 @@ open Dotcha.xcodeproj
 ## Conecta las gafas y haz una foto
 
 1. Ponte las gafas, activa Bluetooth y Wi-Fi y enlázalas en Meta AI. Con **TestFlight**, acepta la invitación de Meta y deja desactivado el modo de desarrollador de las gafas. **Solo si compilaste con Xcode**, sigue la [guía de Meta](https://wearables.developer.meta.com/docs/develop/) para registrarte, dar de alta la app y vincular tu cuenta cuando se solicite. Activa el modo de desarrollador de las gafas en Meta AI. Es independiente del que activaste en el iPhone.
-2. En Dotcha, toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
+2. En Dotcha, abre **Configurar cámara de las gafas · Opcional** y toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
 3. Con la pantalla desbloqueada, elige **Vista previa** y toca **Conectar cámara**. Autoriza el acceso a Bluetooth, la red local y la cámara de las gafas. Si aparece un código de Wi-Fi Aware, toca **Continuar** e introdúcelo cuando iOS lo pida.
 4. Cuando veas **Cámara lista**, pulsa el disparador. Toca **Guardar en Fotos** para conservar el original. La cámara por sí sola no envía fotos a ChatGPT. Antes de llamar, cierra la foto y detén la cámara con el botón inferior derecho.
 
@@ -59,14 +59,14 @@ open Dotcha.xcodeproj
 
 </details>
 
-1. Toca **Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Toca **Cargar mi Dot**. Comprueba el nombre en la pantalla de inicio. Para abrir las opciones sin llamar, toca el icono de controles deslizantes junto al botón de llamada.
+1. Toca **Iniciar sesión en ChatGPT**. Comprueba la dirección, inicia sesión y espera a que termine de cargar `chatgpt.com`. Si tu Dot no aparece automáticamente, toca **Cargar mi Dot**. Comprueba el nombre en la pantalla de inicio. Para abrir las opciones sin llamar, toca el icono de controles deslizantes junto al botón de llamada.
 2. Selecciona las gafas como salida de audio del iPhone. Toca **Llamar a [nombre]** y permite el acceso al micrófono. Cuando veas **En llamada**, comprueba dónde se oye el sonido. Usa el micrófono para silenciarte y el teléfono rojo para colgar.
 3. Escribe un número en un papel. Durante la llamada, toca **Hacer foto**, escribe «¿Qué número ves?» y elige **Enviar foto** o **Descartar**. Si sales de la app antes de confirmar, se borra la vista previa. **Mensaje aceptado** indica que el servicio recibió el mensaje. Escucha la respuesta o consulta el chat para comprobar el resultado.
 4. Para una sola petición hablada, toca **Preguntar por voz** y elige **Revisar antes** o **Enviar esta foto ya**. Di «Mira con mis gafas» en los siguientes siete segundos.
 
 ## Manos libres y mando de las gafas
 
-Activa **Captura rápida** en **Ajustes → Manos libres** o en **Velocidad y batería → Fotos manos libres**. Cuando pides una foto, Dotcha abre la vista previa, solicita una sola foto JPEG al recibir el primer fotograma y, por defecto, cierra la cámara al recibir la foto. Solo envía la foto y la pregunta a tu Dot. No repite la toma automáticamente. Desactiva la opción para leer texto pequeño en alta resolución. El tamaño de envío y las fotos manuales se ajustan por separado.
+Activa **Captura rápida** en **Ajustes → Fotos manos libres** o en **Velocidad y batería → Fotos manos libres**. Cuando pides una foto, Dotcha abre la vista previa, solicita una sola foto JPEG al recibir el primer fotograma y, por defecto, cierra la cámara al recibir la foto. Solo envía la foto y la pregunta a tu Dot. No repite la toma automáticamente. Desactiva la opción para leer texto pequeño en alta resolución. El tamaño de envío y las fotos manuales se ajustan por separado.
 
 **Mantener la cámara conectada** aparece al activar la captura rápida y está desactivado por defecto. Por defecto, la cámara se abre con la primera solicitud. Durante los 60 segundos posteriores a cada foto recibida, la vista previa sigue llegando al iPhone incluso si está bloqueado. Así puedes reutilizar la conexión, aunque aumenta el consumo de batería. Dotcha no guarda el vídeo ni lo envía a Dot. **Cerrar cámara ahora** cierra la vista previa sin cambiar la preferencia. También se cierra al silenciar el micrófono, desactivar el modo manos libres o terminar la llamada.
 
@@ -100,7 +100,8 @@ Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitárt
 
 ## Ajustes, problemas y privacidad
 
-- **Ajustes → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.
+- Durante la llamada, toca **···** arriba a la derecha para ver el diagnóstico de la conexión y los comandos de voz.
+- **Ajustes → Fotos manos libres → Envío de fotos** permite elegir el lado largo de las fotos enviadas en manos libres. Estándar usa 1.600 px y Ahorro, 1.280 px. Las preguntas manuales usan Estándar. Consulta los tiempos en **Velocidad y batería**.
 - Si la vista previa vuelve al estado de inicio o espera, Dotcha aguarda hasta 1,2 segundos dentro del plazo original de 60 segundos. Abre el registro de la foto anterior para ver cuánto duró la conexión y si se reutilizó. **Verificación del chat durante la captura** indica cuánto tiempo coincidió la comprobación del chat con la preparación de la foto.
 - Abre una foto para consultar el tiempo hasta recibir las cabeceras, la lectura del cuerpo y la verificación, tanto para el archivo como para el mensaje. Si aparecen dos tiempos adicionales bajo las cabeceras, ya están incluidos en ese intervalo. El tiempo hasta el primer byte incluye el envío y la espera del servidor. El ahorro de JPEG indica cuánto se redujo el archivo con la misma resolución y el mismo ajuste de calidad.
 - Si la cámara no conecta, revisa **Diagnóstico de conexión** y el permiso de red local. Detén la cámara y prueba Vista previa. El enlace Wi-Fi Aware por sí solo no confirma la ruta de una foto.

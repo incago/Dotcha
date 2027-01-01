@@ -621,6 +621,21 @@ import XCTest
         XCTAssertTrue(call.issue?.contains("403") == true)
     }
 
+    func testSignInReturnOnlyTriggersOneLookupAfterSignInNavigation() {
+        var flow = LoginReturn()
+        let home = URL(string: "https://chatgpt.com/")!
+        let signIn = URL(string: "https://auth.openai.com/login")!
+        flow.committed(home)
+        XCTAssertFalse(flow.finished(home))
+        flow.committed(signIn)
+        XCTAssertFalse(flow.finished(signIn))
+        XCTAssertFalse(flow.finished(URL(string: "https://chatgpt.com/auth/login")!))
+        XCTAssertFalse(flow.finished(URL(string: "https://chatgpt.com.example.org/")!))
+        flow.committed(home)
+        XCTAssertTrue(flow.finished(home))
+        XCTAssertFalse(flow.finished(home))
+    }
+
     func testRestrictsLoginOrigins() {
         XCTAssertTrue(DotBrowser.supported(URL(string: "https://chatgpt.com/")!))
         XCTAssertTrue(DotBrowser.supported(URL(string: "https://auth.openai.com/")!))

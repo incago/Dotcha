@@ -40,8 +40,27 @@ struct VoiceFailure: Error, Equatable {
     func stop(_ dot: PersonalDot, id: String) async throws
 }
 
+// A navigation is only a cue to try the existing authenticated, read-only
+// Dot lookup. Never treat a redirect as proof of identity.
+struct LoginReturn {
+    private var visitingSignIn = false
+
+    mutating func committed(_ url: URL) {
+        if url.host != "chatgpt.com" || url.path.hasPrefix("/auth/") { visitingSignIn = true }
+    }
+
+    mutating func finished(_ url: URL) -> Bool {
+        guard visitingSignIn, url.host == "chatgpt.com", url.scheme == "https",
+              url.path == "/" || url.path.isEmpty else { return false }
+        visitingSignIn = false
+        return true
+    }
+}
+
 @MainActor @Observable
 final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignaling {
+    @ObservationIgnored private var loginReturn = LoginReturn()
+    private(set) var signInReturnCount = 0
     var origin = ""
     var loading = false
     var locked = false
@@ -62,6 +81,7 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
     )
 
     func open() {
+        loginReturn = LoginReturn()
         lostPage = false
         needsLogin = false
         issue = nil
@@ -121,8 +141,19 @@ final class DotBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, DotSignali
         return .allow
     }
 
-    func webView(_ view: WKWebView, didCommit navigation: WKNavigation!) { origin = view.url?.host ?? "" }
-    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) { loading = false }
+    func webView(_ view: WKWebView, didCommit navigation: WKNavigation!) {
+        guard view === web else { return }
+        origin = view.url?.host ?? ""
+        if let url = view.url, Self.supported(url) { loginReturn.committed(url) }
+    }
+
+    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+        guard view === web else { return }
+        loading = false
+        if let url = view.url, Self.supported(url), loginReturn.finished(url) {
+            signInReturnCount += 1
+        }
+    }
 
     func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code == NSURLErrorCancelled { return }
