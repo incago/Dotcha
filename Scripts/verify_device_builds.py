@@ -132,13 +132,24 @@ def inspect_app(app, configuration, require_channel=False):
     return info["CFBundleIdentifier"], version
 
 
+def binary_uuids(path):
+    result = subprocess.run(["xcrun", "dwarfdump", "--uuid", path],
+                            check=True, capture_output=True, text=True)
+    ids = set(re.findall(r"^UUID: ([0-9a-fA-F-]+) ", result.stdout, re.MULTILINE))
+    check(ids, f"UUID 확인 실패 · {path.name}")
+    return ids
+
+
 def inspect_archive(archive, require_channel=False):
     app = archive / "Products" / "Applications" / "Dotcha.app"
     bundle, version = inspect_app(app, "Release", require_channel)
     record = plistlib.loads((archive / "Info.plist").read_bytes())["ApplicationProperties"]
     check(bundle == record["CFBundleIdentifier"] and not bundle.startswith("com.example."), "아카이브 번들 ID")
     check(version == (record["CFBundleShortVersionString"], record["CFBundleVersion"]), "아카이브 버전")
-    check((archive / "dSYMs" / "Dotcha.app.dSYM").is_dir(), "앱 디버그 심볼")
+    # Crash reports need the matching local dSYM when symbol upload is off.
+    dwarf = archive / "dSYMs/Dotcha.app.dSYM/Contents/Resources/DWARF/Dotcha"
+    check(dwarf.is_file() and binary_uuids(dwarf) == binary_uuids(app / "Dotcha"),
+          "앱 실행 파일과 로컬 dSYM의 UUID가 일치해야 합니다.")
     check(not any(app.rglob("*.xctest")), "테스트 번들 포함 여부")
     check(not any(app.rglob("*.xcconfig")), "로컬 설정 파일 포함 여부")
     manifest = plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes())
@@ -180,6 +191,18 @@ def inspect_ipa(ipa, expected, require_channel):
         return app_id
 
 
+def write_upload_options(ipa):
+    # Reuse the reviewed export policy. Do not inherit an older build's Upload.plist.
+    options = plistlib.loads((ROOT / "Config/TestFlightExport.plist").read_bytes())
+    exported = plistlib.loads((ipa.parent / "ExportOptions.plist").read_bytes())
+    check(options["destination"] == "export" and options.get("uploadSymbols") is False
+          and exported.get("uploadSymbols") is False, "심볼 업로드를 끈 설정으로 다시 내보내세요.")
+    options["destination"] = "upload"
+    output = ipa.parent / "Upload.plist"
+    output.write_bytes(plistlib.dumps(options))
+    print(f"업로드 설정 생성 · {output} · Apple 전송 전")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("products", nargs="?", type=Path, default=ROOT / ".build/DD/Build/Products")
@@ -187,13 +210,17 @@ if __name__ == "__main__":
     parser.add_argument("--ipa", type=Path, help="Verify a local Xcode export against its archive")
     parser.add_argument("--require-meta-channel", action="store_true", help="Reject developer mode")
     parser.add_argument("--write-aasa", action="store_true", help="Prepare a local association file from the signed IPA")
+    parser.add_argument("--write-upload-options", action="store_true",
+                        help="Generate Upload.plist alongside the verified IPA without uploading it")
     args = parser.parse_args()
-    if (args.write_aasa and not args.ipa) or (args.ipa and not args.archive):
-        parser.error("--write-aasa requires --ipa. --ipa requires --archive.")
+    if ((args.write_aasa or args.write_upload_options) and not args.ipa) or (args.ipa and not args.archive):
+        parser.error("--write-aasa and --write-upload-options require --ipa. --ipa requires --archive.")
     if args.archive:
         expected = inspect_archive(args.archive, args.require_meta_channel)
         if args.ipa:
             app_id = inspect_ipa(args.ipa, expected, args.require_meta_channel)
+            if args.write_upload_options:
+                write_upload_options(args.ipa)
             if args.write_aasa:
                 file = ROOT / ".build/testflight/site/.well-known/apple-app-site-association"
                 file.parent.mkdir(parents=True, exist_ok=True)

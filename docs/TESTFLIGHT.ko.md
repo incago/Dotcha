@@ -18,7 +18,7 @@
 - 안경 카메라를 사용할 때는 Apple TestFlight 참여 외에 Meta의 비공개 Beta 초대가 필요합니다. 아래 절차로 일반 계정의 안경 연결을 검증한 후 초대 범위를 늘리세요.
 - 외부 배포 전에 ChatGPT 연동에 대한 서비스 이용 권한 및 심사 접근 방법을 확인하세요. 개인 계정 비밀번호나 세션을 공유하지 마세요. [Apple 심사 지침 2.1, 2.2, 5.2.2](https://developer.apple.com/app-store/review/guidelines/)
 - WebRTC 등 포함 라이브러리를 고려하여 [수출 규정 질문](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)에 답하고 개인정보 처리, 제3자 전송 고지 및 동의 절차를 확인하세요. 앱의 UserDefaults 사용 사유 선언만으로 이 절차가 완료되지는 않습니다.
-- Xcode Organizer에서 아카이브를 연 뒤 **Distribute App → App Store Connect**로 업로드하세요. 외부 테스터가 대상이므로 내부 전용 배포를 선택하지 마세요. 업로드 후 처리 상태와 빌드 번호를 확인하세요.
+- 아래 검증 단계에서 만든 `export/Upload.plist`로 업로드하세요. Xcode Organizer에서 직접 배포한다면 사용자 설정에서 심볼 업로드와 내부 전용 배포를 모두 끄세요. 업로드 후 처리 상태와 빌드 번호를 확인하세요.
 - TestFlight에서 아래 소개와 테스트 항목을 입력합니다. 피드백 이메일, 심사 연락처, 필요한 심사용 접근 방법을 별도로 입력하고 외부 그룹에 빌드를 추가하세요. 심사 승인 후 외부 그룹에서 공개 링크를 만드세요. [테스트 정보 입력](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/)
 
 ## App Store Connect 입력 초안
@@ -71,7 +71,20 @@ python3 Scripts/verify_device_builds.py --archive "$out/Dotcha.xcarchive" --requ
 xcodebuild -exportArchive -archivePath "$out/Dotcha.xcarchive" -exportPath "$out/export" \
   -exportOptionsPlist Config/TestFlightExport.plist > "$out/export.log" 2>&1
 python3 Scripts/verify_device_builds.py --archive "$out/Dotcha.xcarchive" \
-  --ipa "$out/export/Dotcha.ipa" --require-meta-channel --write-aasa
+  --ipa "$out/export/Dotcha.ipa" --require-meta-channel --write-aasa --write-upload-options
 ```
 
 도메인 연결 파일은 `.build/testflight/site/.well-known/apple-app-site-association`에 생성됩니다. 도메인 설정 전 기존 서명본에서 파일만 만들 때에는 마지막 명령에 해당 아카이브와 IPA 경로를 지정하고 `--require-meta-channel`만 생략하세요. 이 검사는 서버 등록, 도메인 게시, 실기기 연동이나 심사를 보장하지 않습니다. 테스터에게는 초대만 보내세요. 아카이브, IPA, 빌드 로그와 로컬 설정은 공개 저장소에 올리지 마세요.
+
+## TestFlight 업로드와 충돌 분석
+
+위 검사가 통과하면 같은 셸에서 다음 명령으로 Apple에 전송할 수 있습니다. 이전 빌드의 업로드 설정은 재사용하지 마세요.
+
+```sh
+xcodebuild -exportArchive -archivePath "$out/Dotcha.xcarchive" \
+  -exportOptionsPlist "$out/export/Upload.plist" -allowProvisioningUpdates
+```
+
+Meta SDK 1.2.0에 세 프레임워크의 dSYM이 빠져 있어 `Upload Symbols Failed` 경고가 발생합니다. 현재 설정은 Dotcha를 포함한 전체 심볼 업로드를 끕니다. Apple의 자동 충돌 분석이 제한되므로 `.build`를 정리하기 전에 빌드별 `.xcarchive`를 안전한 위치에 보관하세요. 검증 스크립트는 앱 실행 파일과 로컬 dSYM의 UUID가 일치하는지 확인합니다. [Apple 디버그 심볼 안내](https://developer.apple.com/documentation/xcode/building-your-app-to-include-debugging-information)
+
+WebRTC는 [사용 중인 버전의 릴리스](https://github.com/stasel/WebRTC/releases)에서 iOS 기기용 dSYM을 받아 `xcrun dwarfdump --uuid`로 앱에 포함된 WebRTC 실행 파일과 UUID를 대조한 뒤 아카이브의 `dSYMs/WebRTC.framework.dSYM`에 보관하세요.

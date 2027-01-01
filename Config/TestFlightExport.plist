@@ -12,5 +12,8 @@
 	<false/>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
+	<!-- Keep dSYMs in the local archive. The Meta binary SDK omits its dSYMs. -->
+	<key>uploadSymbols</key>
+	<false/>
 </dict>
 </plist>
