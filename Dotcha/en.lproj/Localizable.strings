@@ -697,3 +697,10 @@
 "잠금 중에도 안경 위 버튼을 한 번 누르면 사진이 바로 전송돼요." = "One press of the top button sends a photo immediately, even when locked.";
 "펼쳐짐" = "Expanded";
 "접힘" = "Collapsed";
+"언어" = "Language";
+"iPhone 설정 따르기" = "Follow iPhone";
+"화면과 촬영 명령에 적용돼요. ChatGPT와 Meta AI의 언어는 별도로 설정하세요." = "This changes the app and camera commands. ChatGPT and Meta AI have their own language settings.";
+"촬영 명령 예시" = "Camera command example";
+"홈 화면 아이콘 동기화" = "Sync Home Screen icon";
+"Dot과 통화할 준비가 되면 홈 화면에서도 윙크해요." = "When you’re ready to call Dot, the cloud winks on your Home Screen too.";
+"아이콘을 바꾸지 못했어요. 앱을 다시 열면 재시도해요." = "Couldn’t change the icon. Dotcha will try again when you reopen the app.";

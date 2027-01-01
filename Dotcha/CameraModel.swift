@@ -139,7 +139,10 @@ final class CameraModel {
     @ObservationIgnored var deviceListener: (any AnyListenerToken)?
     @ObservationIgnored var deviceGeneration = UUID()
     var glassesID: String?
-    var cameraPermission = tr("확인 전")
+    enum CameraPermission: String {
+        case unchecked = "확인 전", allowed = "허용", denied = "거부", simulated = "모의 허용"
+    }
+    var cameraPermission: CameraPermission = .unchecked
     var pairing = CameraPairing()
     var code: String?
     var issue: String?
@@ -480,7 +483,7 @@ final class CameraModel {
         let token = generation
         #if DEBUG
         if simulated {
-            cameraPermission = tr("모의 허용")
+            cameraPermission = .simulated
             phase = .starting
             if dotCameraActive {
                 pairing.stage = .noRequest
@@ -690,7 +693,7 @@ final class CameraModel {
         latest = nil
         measurements = []
         registering = false
-        cameraPermission = tr("확인 전")
+        cameraPermission = .unchecked
         pairing = CameraPairing()
         if enabled {
             registered = true

@@ -21,7 +21,9 @@ Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can
 
 ## Language
 
-Dotcha follows your iPhone’s preferred supported language and defaults to English. It also supports Korean, Japanese, Simplified Chinese and Spanish. To choose a language just for Dotcha, open **Settings → Apps → Dotcha → Language**. If the option is missing, add another language under **Settings → General → Language & Region** first.
+In build 59 and later, open **Settings → Language** in Dotcha. Choose English, Korean, Japanese, Simplified Chinese or Spanish, or select **Follow iPhone** to use the iOS preference for Dotcha. The screen shows a sample camera command in your chosen language.
+
+When your Dot is set up for calls, the cloud winks in the app. Turn on **Settings → Sync Home Screen icon** to see the same wink on your iPhone Home Screen. iOS shows an alert when the icon changes. Turn sync off to restore the original icon.
 
 The app language also selects the camera commands. ChatGPT and Meta AI have their own language settings. On-device speech recognition depends on your iPhone and installed language resources. You can always use the shutter and type a question during a call.
 

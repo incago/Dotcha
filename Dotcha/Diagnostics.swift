@@ -3,13 +3,17 @@ import SwiftUI
 
 @MainActor @Observable
 final class NetworkStatus {
-    var label = tr("확인 중")
+    private var kind: Kind = .checking
+    private enum Kind: String {
+        case checking = "확인 중", offline = "경로 없음", wifi = "Wi-Fi", cellular = "셀룰러", other = "기타"
+    }
+    var label: String { kind == .wifi ? "Wi-Fi" : tr(kind.rawValue) }
     private let monitor = NWPathMonitor()
     init() {
         monitor.pathUpdateHandler = { [weak self] path in
-            let label = path.status != .satisfied ? tr("경로 없음") :
-                path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.cellular) ? tr("셀룰러") : tr("기타")
-            Task { @MainActor in self?.label = label }
+            let kind: Kind = path.status != .satisfied ? .offline :
+                path.usesInterfaceType(.wifi) ? .wifi : path.usesInterfaceType(.cellular) ? .cellular : .other
+            Task { @MainActor in self?.kind = kind }
         }
         monitor.start(queue: DispatchQueue(label: "DotGlasses.path"))
     }
@@ -23,9 +27,9 @@ struct Diagnostics: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent(tr("안경"), value: model.deviceName ?? tr("검색 중"))
+                    LabeledContent(tr("안경"), value: model.simulated ? tr("모의 안경") : model.deviceName ?? tr("검색 중"))
                     LabeledContent(tr("등록"), value: model.registered ? tr("완료") : tr("필요"))
-                    LabeledContent(tr("카메라 권한"), value: model.cameraPermission)
+                    LabeledContent(tr("카메라 권한"), value: tr(model.cameraPermission.rawValue))
                 }
                 Section {
                     LabeledContent(tr("사용자 선택"), value: tr(model.pairing.choice.rawValue))

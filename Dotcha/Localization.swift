@@ -1,9 +1,39 @@
 import Foundation
+import Observation
+import Synchronization
+
+// SwiftUI tracks reads through tr(), including in sheets. Non-UI callers
+// can read the same language without hopping to the main actor.
+@Observable final class AppLanguage: Sendable {
+    static let shared = AppLanguage()
+    private static let key: String = {
+        #if DEBUG && targetEnvironment(simulator)
+        if let id = ProcessInfo.processInfo.environment["DOTCHA_RELAUNCH_TEST"] {
+            return "appLanguage." + id
+        }
+        #endif
+        return "appLanguage"
+    }()
+    private let stored = Mutex(UserDefaults.standard.string(forKey: key).flatMap(CommandLanguage.init(rawValue:)))
+
+    var selection: CommandLanguage? {
+        access(keyPath: \.selection)
+        return stored.withLock { $0 }
+    }
+
+    @MainActor func select(_ value: CommandLanguage?) {
+        guard selection != value else { return }
+        withMutation(keyPath: \.selection) {
+            stored.withLock { $0 = value }
+            UserDefaults.standard.set(value?.rawValue, forKey: Self.key)
+        }
+    }
+}
 
 // Only translate static UI copy. Dot names, transcripts, server and device data
 // are arguments, never lookup keys or format strings.
 func tr(_ key: String, _ values: Any...) -> String {
-    let format = Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+    let format = CommandLanguage.current.strings.localizedString(forKey: key, value: nil, table: nil)
     guard !values.isEmpty else { return format }
     return String(format: format, arguments: values.map { String(describing: $0) as NSString })
 }
@@ -11,7 +41,24 @@ func tr(_ key: String, _ values: Any...) -> String {
 enum CommandLanguage: String, CaseIterable, Sendable {
     case english = "en", korean = "ko", japanese = "ja", chinese = "zh-Hans", spanish = "es"
 
-    static let current = CommandLanguage(rawValue: Bundle.main.preferredLocalizations.first ?? "") ?? .english
+    static let system = CommandLanguage(rawValue: Bundle.main.preferredLocalizations.first ?? "") ?? .english
+    static var current: Self { AppLanguage.shared.selection ?? system }
+
+    private static let tables = Dictionary(uniqueKeysWithValues: allCases.map { language in
+        let bundle = Bundle.main.url(forResource: language.rawValue, withExtension: "lproj").flatMap(Bundle.init(url:))
+        return (language, bundle ?? Bundle.main)
+    })
+    fileprivate var strings: Bundle { Self.tables[self] ?? .main }
+
+    var nativeName: String {
+        switch self {
+        case .english: "English"
+        case .korean: "한국어"
+        case .japanese: "日本語"
+        case .chinese: "简体中文"
+        case .spanish: "Español"
+        }
+    }
 
     var speechLocale: Locale {
         switch self {

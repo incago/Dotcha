@@ -294,6 +294,90 @@ private struct StandbyHistoryView: View {
     }
 }
 
+private struct LanguageSettings: View {
+    private let language = AppLanguage.shared
+
+    var body: some View {
+        List {
+            Section {
+                option(nil)
+                ForEach(CommandLanguage.allCases, id: \.self) { option($0) }
+            } footer: {
+                Text(tr("화면과 촬영 명령에 적용돼요. ChatGPT와 Meta AI의 언어는 별도로 설정하세요."))
+            }
+            Section(tr("촬영 명령 예시")) {
+                Text(verbatim: CommandLanguage.current.primary)
+                    .accessibilityIdentifier("commandExample")
+            }
+        }
+        .navigationTitle(tr("언어"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func option(_ value: CommandLanguage?) -> some View {
+        let selected = language.selection == value
+        return Button {
+            language.select(value)
+        } label: {
+            HStack {
+                if let value {
+                    Text(verbatim: value.nativeName)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tr("iPhone 설정 따르기"))
+                        Text(verbatim: CommandLanguage.system.nativeName).font(.footnote).foregroundStyle(Color.detail)
+                    }
+                }
+                Spacer()
+                if selected { Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true) }
+            }.frame(minHeight: 36).contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("language-" + (value?.rawValue ?? "system"))
+    }
+}
+
+private struct AppearanceSettings: View {
+    @AppStorage("syncCallIcon") private var syncIcon = false
+    @Environment(\.iconChangeFailed) private var iconChangeFailed
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                LanguageSettings()
+            } label: {
+                LabeledContent {
+                    Text(AppLanguage.shared.selection?.nativeName ?? tr("iPhone 설정 따르기"))
+                } label: {
+                    Label(tr("언어"), systemImage: "globe")
+                }
+            }.accessibilityIdentifier("appLanguage")
+            if UIApplication.shared.supportsAlternateIcons {
+                Toggle(isOn: $syncIcon) {
+                    HStack(spacing: 12) {
+                        if !textSize.isAccessibilitySize {
+                            Image("DotWink").resizable().scaledToFit().frame(width: 30, height: 30)
+                                .background(Color(red: 12/255, green: 13/255, blue: 18/255),
+                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(tr("홈 화면 아이콘 동기화"))
+                            Text(tr("Dot과 통화할 준비가 되면 홈 화면에서도 윙크해요."))
+                                .font(.footnote).foregroundStyle(Color.detail).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }.tint(.green).accessibilityIdentifier("syncCallIcon")
+                if iconChangeFailed {
+                    Text(tr("아이콘을 바꾸지 못했어요. 앱을 다시 열면 재시도해요."))
+                        .font(.footnote).foregroundStyle(Color.detail)
+                }
+            }
+        }
+    }
+}
+
 struct PreferencesView: View {
     let account: VoiceAccount
     private var remote: GlassesRemote { account.remote }
@@ -308,6 +392,7 @@ struct PreferencesView: View {
         NavigationStack {
             @Bindable var metrics = account.call.visual.metrics
             Form {
+                AppearanceSettings()
                 if let name = account.connectedName {
                     Section(tr("계정 설정")) {
                         DisclosureGroup {
@@ -377,11 +462,12 @@ struct PreferencesView: View {
 
 // A brand illustration, never a live microphone or camera indicator.
 struct DotAvatar: View {
+    @Environment(\.dotWinks) private var winks
     @Environment(\.colorScheme) private var scheme
     let size: CGFloat
 
     var body: some View {
-        Image("DotAvatar").resizable().interpolation(.high).scaledToFit()
+        Image(winks ? "DotWink" : "DotAvatar").resizable().interpolation(.high).scaledToFit()
             .frame(width: size, height: size)
             .shadow(color: .black.opacity(scheme == .light ? 0.075 : 0),
                     radius: size * 0.042, y: size * 0.028)

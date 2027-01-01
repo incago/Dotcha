@@ -697,3 +697,10 @@
 "잠금 중에도 안경 위 버튼을 한 번 누르면 사진이 바로 전송돼요." = "Una pulsación del botón superior de las gafas envía una foto al instante, incluso con el iPhone bloqueado.";
 "펼쳐짐" = "Desplegado";
 "접힘" = "Contraído";
+"언어" = "Idioma";
+"iPhone 설정 따르기" = "Usar idioma del iPhone";
+"화면과 촬영 명령에 적용돼요. ChatGPT와 Meta AI의 언어는 별도로 설정하세요." = "Cambia el idioma de la app y de las órdenes de cámara. ChatGPT y Meta AI tienen sus propios ajustes de idioma.";
+"촬영 명령 예시" = "Ejemplo de orden de cámara";
+"홈 화면 아이콘 동기화" = "Sincronizar icono de inicio";
+"Dot과 통화할 준비가 되면 홈 화면에서도 윙크해요." = "Cuando puedas llamar a Dot, la nube también te guiñará un ojo en la pantalla de inicio.";
+"아이콘을 바꾸지 못했어요. 앱을 다시 열면 재시도해요." = "No se pudo cambiar el icono. Dotcha lo volverá a intentar cuando abras la app de nuevo.";

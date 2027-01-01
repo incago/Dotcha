@@ -168,6 +168,7 @@ struct CameraView: View {
             Button(tr("설정 열기")) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
             Button(tr("닫기"), role: .cancel) { }
         } message: { Text(model.issue ?? "") }
+        .modifier(CallIconSync(account: account, hasSavedDot: hasSavedDot))
     }
 
     private var header: some View {

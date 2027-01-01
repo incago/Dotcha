@@ -197,7 +197,7 @@ extension CameraModel {
                 }
                 if status != .granted { status = try await api.requestPermission(.camera) }
                 guard generation == token else { return }
-                cameraPermission = status == .granted ? tr("허용") : tr("거부")
+                cameraPermission = status == .granted ? .allowed : .denied
                 guard status == .granted else { fail(tr("Meta AI에서 안경 카메라 사용을 허용하세요.")); return }
                 // Permission approval may temporarily switch to Meta AI.
                 while !mayUseCamera {

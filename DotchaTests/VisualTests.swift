@@ -1075,6 +1075,18 @@ extension VisualTests {
     }
 }
 
+final class CallIconTests: XCTestCase {
+    func testStableSetupAndOptOut() {
+        XCTAssertEqual(CallIcon.target(sync: true, ready: true, restoring: false, available: true)?.name, "DotReady")
+        XCTAssertEqual(CallIcon.target(sync: true, ready: false, restoring: false, available: true), .original)
+        XCTAssertEqual(CallIcon.target(sync: false, ready: true, restoring: false, available: true), .original)
+        XCTAssertNil(CallIcon.original.name)
+        XCTAssertNil(CallIcon.target(sync: true, ready: false, restoring: true, available: true))
+        XCTAssertNil(CallIcon.target(sync: true, ready: true, restoring: false, available: false))
+        XCTAssertNil(CallIcon.target(sync: false, ready: true, restoring: false, available: false))
+    }
+}
+
 final class LocalizedCommandTests: XCTestCase {
     func testExplicitCaptureAndSeparateConfirmation() {
         let samples: [(CommandLanguage, String, String, String, String, String)] = [

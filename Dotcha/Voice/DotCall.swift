@@ -323,7 +323,7 @@ struct IncomingAudioDetector {
         }
     }
 
-    private static let routeChangeMessage = tr("Bluetooth 연결이 바뀌어 통화를 종료했어요.")
+    private static var routeChangeMessage: String { tr("Bluetooth 연결이 바뀌어 통화를 종료했어요.") }
 
     func updateRoute() {
         guard phase == .live else { return }

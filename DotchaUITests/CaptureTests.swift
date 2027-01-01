@@ -45,6 +45,85 @@ final class CaptureTests: XCTestCase {
         XCTAssertFalse(app.buttons["통화 종료"].exists)
     }
 
+    func testHomeScreenIconFollowsSetup() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        app.launchArguments = ["-demo", "-darkUI"]
+        launch(app)
+        let preferences = app.buttons["preferences"]
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = system.alerts.firstMatch
+        func acknowledge(_ name: String) {
+            XCTAssertTrue(alert.waitForExistence(timeout: 8))
+            XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Dotcha'")).firstMatch.exists)
+            snapshot(app, name)
+            XCTAssertEqual(alert.buttons.count, 1)
+            alert.buttons.firstMatch.tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        }
+        XCTAssertTrue(preferences.waitForExistence(timeout: 15))
+        // An interrupted previous run may have left the alternate icon selected.
+        if alert.waitForExistence(timeout: 2) { acknowledge("RestoredIcon") }
+        preferences.tap()
+        let toggle = app.switches["syncCallIcon"].firstMatch
+        try XCTSkipUnless(toggle.waitForExistence(timeout: 4), "Alternate icons unavailable on this device")
+        if toggle.value as? String == "0" { toggle.switches.firstMatch.tap() }
+        app.buttons["완료"].tap()
+        app.buttons["dotVoice"].tap()
+        app.buttons["내 Dot 불러오기"].tap()
+        acknowledge("WinkIcon")
+        XCTAssertTrue(app.buttons["callOptions"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        snapshot(app, "WinkInside")
+        preferences.tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.switches.firstMatch.tap()
+        acknowledge("OriginalIcon")
+    }
+
+    func testInAppLanguageAndCommands() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        app.launchArguments = ["-demo", "-lightUI"]
+        launch(app)
+        func tap(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 10), id)
+            button.tap()
+        }
+        tap("preferences")
+        snapshot(app, "NewSettings")
+        tap("appLanguage")
+        XCTAssertTrue(app.buttons["language-system"].isSelected)
+        for (id, command) in [("ja", "メガネで確認して"), ("zh-Hans", "用眼镜看一下"),
+                              ("es", "Mira con mis gafas"), ("ko", "안경으로 확인해 줘"),
+                              ("en", "Check with my glasses")] {
+            tap("language-" + id)
+            XCTAssertTrue(app.buttons["language-" + id].isSelected)
+            XCTAssertEqual(app.staticTexts["commandExample"].label, command)
+        }
+        snapshot(app, "LanguageEnglish")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        tap("Done")
+        XCTAssertEqual(app.buttons["preferences"].label, "Settings")
+        app.terminate()
+        app.launch()
+        tap("preferences")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        tap("appLanguage")
+        XCTAssertTrue(app.buttons["language-en"].isSelected)
+        tap("language-system")
+        XCTAssertEqual(app.staticTexts["commandExample"].label, "안경으로 확인해 줘")
+        snapshot(app, "LanguageSystem")
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("완료")
+        XCTAssertEqual(app.buttons["preferences"].label, "사용 설정")
+    }
+
     func testLocalizedDotchaHome() {
         continueAfterFailure = false
         for (language, locale, fetch, name) in [

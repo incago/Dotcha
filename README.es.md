@@ -21,7 +21,9 @@ Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. D
 
 ## Idioma
 
-Dotcha utiliza el primer idioma compatible de la lista de preferencias del iPhone. Admite inglés, coreano, japonés, chino simplificado y español. El inglés es el idioma predeterminado. Para cambiar la interfaz y las órdenes de cámara, abre **Ajustes → Apps → Dotcha → Idioma**. Si la opción no aparece, añade otro idioma en **Ajustes → General → Idioma y región**. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
+A partir de la compilación 59, abre **Ajustes → Idioma** en Dotcha. Elige español, inglés, coreano, japonés o chino simplificado, o selecciona **Usar idioma del iPhone** para seguir la preferencia de iOS para Dotcha. Verás un ejemplo de orden de cámara en el idioma elegido. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
+
+Cuando puedas llamar a Dot, la nube te guiñará un ojo en la app. Activa **Ajustes → Sincronizar icono de inicio** para ver el mismo guiño en la pantalla de inicio. iOS muestra un aviso al cambiar el icono. Desactiva la sincronización para restaurar el icono original.
 
 ## Instalación
 

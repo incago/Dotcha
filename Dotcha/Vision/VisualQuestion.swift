@@ -81,7 +81,7 @@ extension VisualTransport {
     private(set) var delivered: Double?
     private(set) var elapsed: Double?
     private(set) var attachmentConfirmed = false
-    static let checkReceipt = tr("메시지 접수 미확인 · 다시 보내기 전에 Dot 채팅을 확인하세요.")
+    static var checkReceipt: String { tr("메시지 접수 미확인 · 다시 보내기 전에 Dot 채팅을 확인하세요.") }
     private var interruptedPost = false
     var needsReceiptCheck: Bool { phase == .posting || interruptedPost }
     var receiptLabel: String {
@@ -448,7 +448,7 @@ extension VisualTransport {
         }
     }
 
-    private let commands = CommandLanguage.current
+    private var commands: CommandLanguage { .current }
 
     private func handleHandsFree(_ text: String, camera: CameraModel) {
         guard !text.isEmpty else {
