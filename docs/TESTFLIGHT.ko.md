@@ -1,12 +1,12 @@
 # Dotcha 외부 베타 테스트
 
-## 초대받은 분께
+## 베타 참여 방법
 
-1. iOS 26.5 이상이 설치된 iPhone에서 [TestFlight](https://apps.apple.com/app/testflight/id899247664)를 설치하세요. 공개 링크에서 **Dotcha – AI Glasses**에 참여하고 Dotcha를 설치하세요.
+1. iOS 26.5 이상인 iPhone에서 [Dotcha TestFlight 공개 초대](https://testflight.apple.com/join/cP6KPUeH)를 열고 Apple 안내에 따라 TestFlight와 Dotcha를 설치하세요.
    - **로그인 없이 데모 체험 → 데모 통화 시작 → 한 장 촬영 → 예시 답변 보기**를 눌러 보세요. 빌드 56부터 안경이나 계정 없이 체험할 수 있습니다. 데모는 예시 그림과 미리 작성한 답변을 사용합니다. 마이크나 카메라를 켜지 않고 사진을 전송하지 않습니다.
 2. 먼저 안경 없이 통화를 시험할 수 있습니다. **ChatGPT 로그인**을 누르고 주소가 chatgpt.com인지 확인하세요. 본인 계정으로 로그인하고 **내 Dot 불러오기**를 누르세요. 이 계정에서 개인 Dot과 음성 통화를 사용할 수 있어야 합니다.
 3. 상대 이름을 확인하고 발신하세요. 마이크 권한을 허용한 뒤 대화, 음소거, 종료를 시험하세요. Dotcha는 독립 실험 앱이며 비공식 ChatGPT 웹 연동을 사용합니다.
-4. 안경을 시험하려면 Meta AI에 본인 안경을 페어링하고 Bluetooth와 Wi-Fi를 켜세요. 테스트 채널용 빌드는 [Meta 초대](https://wearables.meta.com/invites)를 본인의 Meta 계정으로 수락하세요. Meta AI의 기기 설정에서 **Release Channel**을 확인한 뒤 Dotcha에서 안경 연결을 시작하세요. Meta AI에서 승인한 뒤 Dotcha로 돌아오는지 확인하고 통화 전에 안경 카메라를 한 번 연결해 권한을 허용하세요. 개발자 모드는 꺼 둡니다.
+4. 안경을 Bluetooth 통화용으로만 쓴다면 Meta 초대가 필요 없습니다. 안경 카메라를 쓰려면 [Meta 베타 비공개 신청서](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)에 Meta AI에서 사용하는 이메일을 입력하세요. 초대 메일이 오면 해당 계정으로 [Meta 초대](https://wearables.meta.com/invites)를 수락하세요. Meta AI에 안경을 페어링하고 Bluetooth와 Wi-Fi를 켜세요. Meta AI의 기기 설정에서 **Release Channel**을 확인한 뒤 Dotcha에서 안경 연결을 시작하세요. Meta AI에서 승인한 뒤 Dotcha로 돌아오는지 확인하고 통화 전에 안경 카메라를 한 번 연결해 권한을 허용하세요. 개발자 모드는 꺼 둡니다.
 5. 촬영은 사물이 놓인 안전한 곳에서 먼저 시험하세요. 통화 중 핸즈프리와 **안경 촬영 버튼으로 바로 전송**을 켜면 잠금 상태에서도 짧게 한 번 누를 때 사진과 설명 요청이 선택한 Dot으로 바로 전송됩니다. 다른 사람이나 개인 정보가 담긴 자료는 찍지 마세요.
 6. 버튼이 일시 정지되면 초록색 안내가 돌아올 때까지 기다리세요. 돌아오지 않으면 **촬영 버튼 다시 연결**을 누르세요. 이전 입력은 다시 전송되지 않습니다. 전송이 불확실하면 재시도 전에 채팅을 확인하세요.
 7. 문제가 생기면 TestFlight 피드백으로 빌드 번호, iPhone 및 안경 모델, 재현 순서와 시각을 알려 주세요. 로그인 정보, 페어링 코드, 사진, 대화 내용은 제외하세요.
@@ -15,7 +15,7 @@
 
 - Apple 개발팀에 테스터를 팀원으로 추가할 필요가 없습니다. 외부 테스트 그룹을 만들기 전에 내부 그룹을 먼저 생성합니다. 첫 외부 배포 빌드는 TestFlight 심사를 거칩니다. [Apple 외부 테스터 안내](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)
 - 앱 등록은 [App Store Connect](https://appstoreconnect.apple.com/apps)에서 기존 번들 ID로 확인합니다. 등록 이름은 Dotcha – AI Glasses이며, 기기에 표시되는 이름은 Dotcha입니다. [앱 등록](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
-- 실제 안경을 연결할 때는 Apple TestFlight 참여 외에 Meta의 비공개 Beta 초대가 필요합니다. 아래 절차로 일반 계정의 안경 연결을 검증한 후 초대 범위를 늘리세요.
+- 안경 카메라를 사용할 때는 Apple TestFlight 참여 외에 Meta의 비공개 Beta 초대가 필요합니다. 아래 절차로 일반 계정의 안경 연결을 검증한 후 초대 범위를 늘리세요.
 - 외부 배포 전에 ChatGPT 연동에 대한 서비스 이용 권한 및 심사 접근 방법을 확인하세요. 개인 계정 비밀번호나 세션을 공유하지 마세요. [Apple 심사 지침 2.1, 2.2, 5.2.2](https://developer.apple.com/app-store/review/guidelines/)
 - WebRTC 등 포함 라이브러리를 고려하여 [수출 규정 질문](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)에 답하고 개인정보 처리, 제3자 전송 고지 및 동의 절차를 확인하세요. 앱의 UserDefaults 사용 사유 선언만으로 이 절차가 완료되지는 않습니다.
 - Xcode Organizer에서 아카이브를 연 뒤 **Distribute App → App Store Connect**로 업로드하세요. 외부 테스터가 대상이므로 내부 전용 배포를 선택하지 마세요. 업로드 후 처리 상태와 빌드 번호를 확인하세요.

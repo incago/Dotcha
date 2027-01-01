@@ -4,6 +4,11 @@
 
 [← Dotcha](../../README.es.md) · [Instrucciones para un agente de IA](#ai) · [Solución de problemas](#fix) · [Actualizaciones](#update)
 
+- **[Instalar Dotcha con TestFlight](https://testflight.apple.com/join/cP6KPUeH)** — Abre la invitación pública en un iPhone con iOS 26.5 o posterior. Puedes usar la demo sin conexión y hacer llamadas de voz, incluso por Bluetooth, sin invitación de Meta.
+- **[Solicitar una invitación a la beta de Meta](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — Solo hace falta para usar la cámara de las gafas. Indica en el formulario privado el correo que usas en Meta AI. Si recibes la invitación por correo, acéptala.
+
+## Guía de instalación desde el código fuente con Xcode
+
 Con **Xcode** en un Mac puedes convertir los archivos de GitHub en una app para tu iPhone. No necesitas saber programar. El repositorio de GitHub, el proyecto de Xcode y la app del iPhone se llaman **Dotcha**.
 
 ## 1. Elige qué quieres probar

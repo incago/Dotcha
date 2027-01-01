@@ -6,7 +6,10 @@
 
 Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can take one photo, ask about it in the same chat, and listen for the answer through your glasses. You can also use the camera on its own or make a voice call with just an iPhone.
 
-**[First installation guide](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix)
+- **[Get Dotcha on TestFlight](https://testflight.apple.com/join/cP6KPUeH)** — Open the public invitation on an iPhone running iOS 26.5 or later. You can try the offline demo or make voice calls, including over Bluetooth, without a Meta invite.
+- **[Request a Meta beta invite](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — Only for the glasses camera. Use the private form to submit the email address linked to your Meta AI account. If you receive an invitation from Meta, accept it by email.
+
+**[Build from source with Xcode](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix)
 
 [Install](#install) · [Connect the glasses](#connect-the-glasses) · [Make a call](#make-a-call) · [Ask about a photo](#ask-about-a-photo) · [Go hands-free](#go-hands-free) · [Troubleshooting](#troubleshooting)
 
@@ -25,6 +28,8 @@ The app language also selects the camera commands. ChatGPT and Meta AI have thei
 > **Experimental integration.** Dotcha is an independent project. Dot calls and photo questions use unofficial ChatGPT web interfaces that may change or be unavailable for your account. You need access to a personal Dot with calling enabled. Dotcha uses your existing ChatGPT session and requires no separate OpenAI API key.
 
 ## Install
+
+If you installed Dotcha through TestFlight, skip the Xcode steps below.
 
 Build from source with Xcode. The Xcode project, default scheme and installed app are all named **Dotcha**.
 
@@ -74,10 +79,10 @@ Start with **Dotcha**. It prefers [Wi-Fi Aware](https://developer.apple.com/docu
 
 ## Connect the glasses
 
-Apple’s Developer Mode lets the iPhone run your build. **Meta’s developer mode** is a separate setting for glasses access.
+To use the glasses camera with **TestFlight**, accept your Meta beta invitation and leave glasses developer mode off. You can skip step 2.
 
 1. Pair the glasses with the Meta AI app on your iPhone. Wear them, turn on Wi-Fi and Bluetooth, and verify that the glasses appear connected in Meta AI.
-2. Follow the [Meta Wearables Developer Center setup](https://wearables.developer.meta.com/docs/develop/) for your account. Complete developer registration, app setup and Meta AI account linking if prompted. Enable developer mode for the glasses in Meta AI.
+2. **Xcode builds only.** Follow the [Meta Wearables Developer Center setup](https://wearables.developer.meta.com/docs/develop/) for your account. Complete developer registration, app setup and Meta AI account linking if prompted. Enable developer mode for the glasses in Meta AI.
 3. In Dotcha, tap **Register glasses in Meta AI**. Approve the connection in Meta AI and return to Dotcha. If **Connect camera** is already visible, registration is complete.
 4. Choose **Preview** next to **Connect camera**, then tap the camera button. Allow Bluetooth, local network and glasses camera access when prompted. Keep the phone unlocked for initial pairing.
 5. If a Wi-Fi Aware code appears, tap **Continue** and enter the code when iOS asks. A previously paired device may skip this step.
@@ -198,7 +203,7 @@ Set this up once. A Bluetooth automation runs on a new connection. If the glasse
 | Symptom | What to check |
 | --- | --- |
 | Xcode cannot sign the app | Verify the team ID, unique bundle ID and automatic signing. For a Wi-Fi Aware profile error, try the SoftAP scheme. |
-| Glasses do not appear | Check pairing in Meta AI, glasses developer mode, Bluetooth access and battery. Wear the glasses with both arms open. |
+| Glasses do not appear | Check pairing in Meta AI, Bluetooth access and battery. Verify your Meta invitation for TestFlight or glasses developer mode for a local build. Wear the glasses with both arms open. |
 | The camera fails to connect | Allow Local Network in iPhone Settings → Apps → Dotcha. Stop the camera, select Preview and retry. |
 | Login expires or no Dot appears | Use **Sign in to ChatGPT again**. Wait for the page to return to chatgpt.com, then load your Dot. Verify the account and calling access in ChatGPT. |
 | **Open microphone settings** appears | Open microphone settings, allow access and return. Tap Start call when ready. The app does not redial automatically. |

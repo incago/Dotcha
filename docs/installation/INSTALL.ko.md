@@ -4,6 +4,11 @@
 
 [← Dotcha](../../README.ko.md) · [AI 에이전트용 설치 프롬프트](#ai) · [문제 해결](#fix) · [업데이트](#update)
 
+- **[TestFlight로 Dotcha 설치](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5 이상인 iPhone에서 공개 초대를 여세요. 오프라인 데모와 음성 통화에는 Meta 초대가 필요 없습니다. 안경으로 Bluetooth 통화를 할 때도 마찬가지입니다.
+- **[Meta 베타 신청](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 안경 카메라를 사용할 때만 필요합니다. 비공개 신청서에 Meta AI에서 사용하는 이메일을 입력하고, 초대 메일이 오면 수락하세요.
+
+## Xcode로 직접 설치하는 방법
+
 Mac의 **Xcode**로 GitHub에서 내려받은 파일을 아이폰 앱으로 만들어 설치합니다. 코딩 경험은 필요하지 않습니다. GitHub 저장소, Xcode 프로젝트, 아이폰 앱의 이름은 모두 **Dotcha**입니다.
 
 ## 1. 어디까지 해보고 싶으세요?

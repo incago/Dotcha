@@ -4,6 +4,11 @@
 
 [← Dotcha](../../README.zh-Hans.md) · [AI 助手安装提示词](#ai) · [常见问题](#fix) · [更新](#update)
 
+- **[通过 TestFlight 安装 Dotcha](https://testflight.apple.com/join/cP6KPUeH)** — 在运行 iOS 26.5 或更高版本的 iPhone 上打开公开邀请链接。离线演示和语音通话都无需 Meta 邀请，包括通过眼镜进行蓝牙通话。
+- **[申请 Meta 测试邀请](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 只有使用眼镜相机时才需要申请。请在私密申请表中填写你在 Meta AI 中使用的邮箱，收到邀请邮件后点击接受。
+
+## 使用 Xcode 从源码安装
+
 你可以用 Mac 上的 **Xcode** 把从 GitHub 下载的文件制作成 iPhone App，无需编程经验。GitHub 仓库、Xcode 项目和 iPhone 上的 App 都叫 **Dotcha**。
 
 ## 1. 先决定想试什么

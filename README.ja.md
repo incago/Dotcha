@@ -6,7 +6,10 @@
 
 Dotchaは、Ray-Ban Metaから自分のChatGPTのDotに電話できるiPhoneアプリです。通話中に目の前のものを撮影し、同じチャットに写真と質問を送ると、グラス越しに回答を聞けます。iPhoneだけで通話したり、ログインせずにグラスのカメラを使ったりすることもできます。
 
-**[初めてのインストールガイド](docs/installation/INSTALL.ja.md)** · [AIエージェント用の依頼文](docs/installation/INSTALL.ja.md#ai) · [困ったとき](docs/installation/INSTALL.ja.md#fix)
+- **[TestFlightでDotchaをインストール](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5以降のiPhoneで公開リンクを開きます。オフラインデモや音声通話には、グラスをBluetoothヘッドセットとして使う場合もMetaの招待は不要です。
+- **[Metaベータの招待を申請](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — グラスのカメラを使う場合のみ、非公開フォームにMeta AIで使っているメールアドレスを入力してください。招待メールが届いたら承諾します。
+
+**[Xcodeでビルドしてインストールする方法](docs/installation/INSTALL.ja.md)** · [AIエージェント用の依頼文](docs/installation/INSTALL.ja.md#ai) · [困ったとき](docs/installation/INSTALL.ja.md#fix)
 
 | ホーム | 通話中 | 送信前の確認 |
 | :---: | :---: | :---: |
@@ -21,6 +24,8 @@ Dotchaは、Ray-Ban Metaから自分のChatGPTのDotに電話できるiPhoneア�
 英語を既定とし、日本語、韓国語、簡体字中国語、スペイン語にも対応しています。iPhoneの優先言語に従い、撮影の音声コマンドも切り替わります。個別に選ぶには「設定」→「アプリ」→「Dotcha」→「言語」を開きます。項目が表示されない場合は、先に「一般」→「言語と地域」で言語を追加してください。ChatGPTとMeta AIの言語設定は別です。
 
 ## インストール
+
+TestFlightでインストールした場合は、以下のXcodeの手順を省略できます。
 
 Mac、Xcode、iOS 26.5以降のiPhoneまたはシミュレータを使います。開発環境はXcode 27.3、Swift 6です。
 
@@ -38,7 +43,7 @@ open Dotcha.xcodeproj
 
 ## グラスを登録して撮影する
 
-1. グラスをかけ、BluetoothとWi-FiをオンにしてMeta AIでペアリングします。[Metaの開発者向け手順](https://wearables.developer.meta.com/docs/develop/)に従い、必要な開発者登録、アプリ登録、アカウント連携を済ませ、Meta AIでグラスの開発者モードを有効にします。iPhone側とは別の設定です。
+1. グラスをかけ、BluetoothとWi-FiをオンにしてMeta AIでペアリングします。 **TestFlight** ではMetaベータの招待を承諾し、グラスの開発者モードはオフにしておきます。 **Xcodeでビルドした場合のみ**、[Metaの開発者向け手順](https://wearables.developer.meta.com/docs/develop/)に従い、必要な開発者登録、アプリ登録、アカウント連携を済ませ、Meta AIでグラスの開発者モードを有効にします。iPhone側とは別の設定です。
 2. Dotchaで **Meta AIでグラスを登録** をタップし、Meta AIで許可して戻ります。**カメラに接続** が表示されていれば登録済みです。
 3. **プレビュー** を選んで **カメラに接続** をタップします。Bluetooth、ローカルネットワーク、グラスのカメラへのアクセスを許可します。Wi-Fi Awareのコードが表示されたら **続ける** を押し、iOSの案内に従って入力します。
 4. **撮影できます** と表示されたらシャッターを押します。原本を残すには **写真に保存** を選びます。単独撮影ではChatGPTに送信されません。通話を始める前に写真を閉じ、右下の停止ボタンでカメラを止めます。

@@ -6,7 +6,10 @@
 
 Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. Durante la llamada puedes hacer una foto, enviarla con una pregunta al mismo chat y escuchar la respuesta por las gafas. También puedes llamar solo con el iPhone o usar la cámara de las gafas sin iniciar sesión.
 
-**[Guía para la primera instalación](docs/installation/INSTALL.es.md)** · [Instrucciones para un agente de IA](docs/installation/INSTALL.es.md#ai) · [Solución de problemas](docs/installation/INSTALL.es.md#fix)
+- **[Instalar Dotcha con TestFlight](https://testflight.apple.com/join/cP6KPUeH)** — Abre la invitación pública en un iPhone con iOS 26.5 o posterior. Puedes usar la demo sin conexión y hacer llamadas de voz, incluso por Bluetooth, sin invitación de Meta.
+- **[Solicitar una invitación a la beta de Meta](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — Solo hace falta para usar la cámara de las gafas. Indica en el formulario privado el correo que usas en Meta AI. Si recibes la invitación por correo, acéptala.
+
+**[Guía de instalación desde el código fuente con Xcode](docs/installation/INSTALL.es.md)** · [Instrucciones para un agente de IA](docs/installation/INSTALL.es.md#ai) · [Solución de problemas](docs/installation/INSTALL.es.md#fix)
 
 | Inicio | Llamada | Revisión de la foto |
 | :---: | :---: | :---: |
@@ -21,6 +24,8 @@ Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. D
 Dotcha utiliza el primer idioma compatible de la lista de preferencias del iPhone. Admite inglés, coreano, japonés, chino simplificado y español. El inglés es el idioma predeterminado. Para cambiar la interfaz y las órdenes de cámara, abre **Ajustes → Apps → Dotcha → Idioma**. Si la opción no aparece, añade otro idioma en **Ajustes → General → Idioma y región**. ChatGPT y Meta AI tienen sus propios ajustes de idioma.
 
 ## Instalación
+
+Si instalaste Dotcha con TestFlight, puedes omitir los pasos de Xcode que siguen.
 
 Necesitas un Mac con Xcode y un iPhone o simulador con iOS 26.5 o posterior. El proyecto utiliza Swift 6 y se ha compilado con Xcode 27.3.
 
@@ -38,7 +43,7 @@ open Dotcha.xcodeproj
 
 ## Conecta las gafas y haz una foto
 
-1. Ponte las gafas, activa Bluetooth y Wi-Fi y enlázalas en Meta AI. Sigue la [guía de Meta](https://wearables.developer.meta.com/docs/develop/) para registrarte, dar de alta la app y vincular tu cuenta cuando se solicite. Activa el modo de desarrollador de las gafas en Meta AI. Es independiente del que activaste en el iPhone.
+1. Ponte las gafas, activa Bluetooth y Wi-Fi y enlázalas en Meta AI. Con **TestFlight**, acepta la invitación de Meta y deja desactivado el modo de desarrollador de las gafas. **Solo si compilaste con Xcode**, sigue la [guía de Meta](https://wearables.developer.meta.com/docs/develop/) para registrarte, dar de alta la app y vincular tu cuenta cuando se solicite. Activa el modo de desarrollador de las gafas en Meta AI. Es independiente del que activaste en el iPhone.
 2. En Dotcha, toca **Registrar gafas en Meta AI**, autoriza la conexión y vuelve a la app. Si ya ves **Conectar cámara**, continúa.
 3. Con la pantalla desbloqueada, elige **Vista previa** y toca **Conectar cámara**. Autoriza el acceso a Bluetooth, la red local y la cámara de las gafas. Si aparece un código de Wi-Fi Aware, toca **Continuar** e introdúcelo cuando iOS lo pida.
 4. Cuando veas **Cámara lista**, pulsa el disparador. Toca **Guardar en Fotos** para conservar el original. La cámara por sí sola no envía fotos a ChatGPT. Antes de llamar, cierra la foto y detén la cámara con el botón inferior derecho.

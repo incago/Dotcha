@@ -6,7 +6,10 @@
 
 Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的 ChatGPT Dot 通话。通话时可以拍下眼前的画面，把照片和问题发到同一个对话中，通过眼镜听取回答。也可以只用 iPhone 通话，或免登录使用眼镜相机。
 
-**[首次安装指南](docs/installation/INSTALL.zh-Hans.md)** · [AI 助手安装提示词](docs/installation/INSTALL.zh-Hans.md#ai) · [常见问题](docs/installation/INSTALL.zh-Hans.md#fix)
+- **[通过 TestFlight 安装 Dotcha](https://testflight.apple.com/join/cP6KPUeH)** — 在运行 iOS 26.5 或更高版本的 iPhone 上打开公开邀请链接。离线演示和语音通话都无需 Meta 邀请，包括通过眼镜进行蓝牙通话。
+- **[申请 Meta 测试邀请](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 只有使用眼镜相机时才需要申请。请在私密申请表中填写你在 Meta AI 中使用的邮箱，收到邀请邮件后点击接受。
+
+**[使用 Xcode 从源码安装](docs/installation/INSTALL.zh-Hans.md)** · [AI 助手安装提示词](docs/installation/INSTALL.zh-Hans.md#ai) · [常见问题](docs/installation/INSTALL.zh-Hans.md#fix)
 
 | 首页 | 通话中 | 发送前确认 |
 | :---: | :---: | :---: |
@@ -21,6 +24,8 @@ Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的
 应用会按 iPhone 的首选语言顺序选择英语、韩语、日语、简体中文或西班牙语，默认使用英语。要单独切换应用及拍照口令的语言，请打开 **设置 → App → Dotcha → 语言**。如果没有这个选项，请先在 **设置 → 通用 → 语言与地区** 中添加另一种语言。ChatGPT 和 Meta AI 的语言需要分别设置。
 
 ## 安装
+
+如果已通过 TestFlight 安装，请跳过下面的 Xcode 步骤。
 
 准备一台装有 Xcode 的 Mac，以及运行 iOS 26.5 或更高版本的 iPhone 或模拟器。本项目使用 Swift 6，构建环境为 Xcode 27.3。
 
@@ -38,7 +43,7 @@ open Dotcha.xcodeproj
 
 ## 连接眼镜并拍照
 
-1. 戴上眼镜，打开蓝牙和 Wi-Fi，在 Meta AI 中完成配对。按照 [Meta 开发者指南](https://wearables.developer.meta.com/docs/develop/) 完成所需的开发者注册、应用登记和账号关联，并在 Meta AI 中开启眼镜的开发者模式。它和 iPhone 的开发者模式需要分别开启。
+1. 戴上眼镜，打开蓝牙和 Wi-Fi，在 Meta AI 中完成配对。使用 **TestFlight** 时，请接受 Meta 测试邀请，并保持眼镜的开发者模式关闭。仅在使用 **Xcode** 自行构建时，按照 [Meta 开发者指南](https://wearables.developer.meta.com/docs/develop/) 完成所需的开发者注册、应用登记和账号关联，并在 Meta AI 中开启眼镜的开发者模式。它和 iPhone 的开发者模式需要分别开启。
 2. 在 Dotcha 点 **在 Meta AI 注册眼镜**，在 Meta AI 中批准后返回。已经看到 **连接相机** 就可以直接进入下一步。
 3. 保持手机解锁，选择 **预览 → 连接相机**，允许使用蓝牙、本地网络和眼镜相机。如果出现 Wi-Fi Aware 配对码，点 **继续**，按系统提示输入。
 4. 看到 **可以拍照** 后按快门。点 **存储到照片** 可保留原图。单独使用相机拍照时，照片不会发给 ChatGPT。开始通话前请关闭预览，并点右下角的停止按钮。

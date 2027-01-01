@@ -6,7 +6,10 @@
 
 **Dotcha**는 Ray-Ban Meta로 보는 장면을 개인 ChatGPT Dot에게 말로 물어보는 iPhone 앱입니다. 안경에서 통화하고, 음성 명령으로 사진 한 장을 같은 Dot 대화에 보낼 수 있습니다. Wi-Fi Aware를 우선하며 안경 핫스팟 연결도 지원합니다.
 
-**[처음 설치하는 분을 위한 안내서](docs/installation/INSTALL.ko.md)** · [AI 에이전트용 설치 프롬프트](docs/installation/INSTALL.ko.md#ai) · [문제 해결](docs/installation/INSTALL.ko.md#fix)
+- **[TestFlight로 Dotcha 설치](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5 이상인 iPhone에서 공개 초대를 여세요. 오프라인 데모와 음성 통화에는 Meta 초대가 필요 없습니다. 안경으로 Bluetooth 통화를 할 때도 마찬가지입니다.
+- **[Meta 베타 신청](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 안경 카메라를 사용할 때만 필요합니다. 비공개 신청서에 Meta AI에서 사용하는 이메일을 입력하고, 초대 메일이 오면 수락하세요.
+
+**[Xcode로 직접 설치하는 방법](docs/installation/INSTALL.ko.md)** · [AI 에이전트용 설치 프롬프트](docs/installation/INSTALL.ko.md#ai) · [문제 해결](docs/installation/INSTALL.ko.md#fix)
 
 OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. 음성 통화와 사진 질문은 ChatGPT의 비공식 웹 인터페이스를 사용하므로 계정이나 서비스 변경에 따라 동작이 달라질 수 있습니다.
 
@@ -23,6 +26,8 @@ OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. �
 아래 음성 명령과 버튼 이름은 한국어 기준입니다. 다른 언어의 명령은 [언어별 명령표](README.md#go-hands-free)를 확인하세요. 기기에서 해당 언어의 음성 인식을 사용할 수 없으면 통화 중 **한 장 촬영**을 누르고 직접 질문을 입력하세요. ChatGPT와 Meta AI의 언어 설정은 별도입니다.
 
 ## 시작하기
+
+TestFlight로 설치했다면 아래 Xcode 설정은 건너뛰세요.
 
 Mac에서 [개발 환경](#개발-환경)을 확인하고 아래 명령을 실행하세요. 기존 로컬 설정은 그대로 둡니다.
 
@@ -279,7 +284,7 @@ Dotcha 단축어는 두 가지입니다. **안경 자동 연결**은 앱 화면�
 
 </details>
 
-1. 안경을 착용하고 iPhone의 Bluetooth와 Wi-Fi를 켭니다. Meta AI 앱에서 안경을 연결합니다. [Meta 개발자 센터 안내](https://wearables.developer.meta.com/docs/develop/)에 따라 필요한 개발자 가입, 앱 등록, 계정 연결을 마친 뒤 Meta AI에서 안경 개발자 모드를 켭니다. iPhone 개발자 모드와 별도로 설정합니다.
+1. 안경을 착용하고 iPhone의 Bluetooth와 Wi-Fi를 켭니다. Meta AI 앱에서 안경을 연결합니다. **TestFlight** 사용자는 Meta 베타 초대를 수락한 상태에서 안경 개발자 모드를 꺼 둡니다. **Xcode로 직접 설치한 경우에만** [Meta 개발자 센터 안내](https://wearables.developer.meta.com/docs/develop/)에 따라 필요한 개발자 가입, 앱 등록, 계정 연결을 마친 뒤 Meta AI에서 안경 개발자 모드를 켭니다. iPhone 개발자 모드와 별도로 설정합니다.
 2. Dotcha에서 **Meta AI에서 안경 등록**을 누릅니다. Meta AI에서 승인한 뒤 앱으로 돌아옵니다.
 3. **미리보기 → 카메라 연결**을 선택하고 안경 카메라와 로컬 네트워크 권한을 허용합니다. 처음 연결할 때는 iPhone을 잠그지 않습니다.
 4. Wi-Fi Aware 코드가 보이면 **계속**을 누르고 iOS가 요청할 때 코드를 입력합니다. 오른쪽 위 **×**를 누르면 연결을 중단합니다. 코드나 기기 식별자를 공유하지 마세요. 이미 페어링된 기기에서는 코드가 나타나지 않을 수 있습니다.
@@ -302,7 +307,7 @@ Dotcha 단축어는 두 가지입니다. **안경 자동 연결**은 앱 화면�
 
 | 증상 | 확인할 항목 |
 |---|---|
-| 등록이 되지 않음 | Meta AI 개발자 모드와 앱 연결 상태, Bluetooth 권한을 확인합니다. |
+| 등록이 되지 않음 | TestFlight에서는 Meta 초대 수락 여부를, 직접 빌드한 경우에는 안경 개발자 모드를 확인하세요. 앱 연결 상태와 Bluetooth 권한도 확인하세요. |
 | 안경이 검색되지 않음 | 다리를 펼쳐 착용하고 배터리와 펌웨어, Meta AI 앱 업데이트를 확인합니다. |
 | Wi-Fi 연결 실패 | 설정 → 앱 → Dotcha에서 로컬 네트워크를 허용하고 다시 시도합니다. |
 | 고해상도 수신 실패 | 연결을 종료하고 미리보기 모드로 다시 시도합니다. |

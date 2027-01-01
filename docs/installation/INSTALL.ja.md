@@ -4,6 +4,11 @@
 
 [← Dotcha](../../README.ja.md) · [AIエージェント用の依頼文](#ai) · [困ったとき](#fix) · [アップデート](#update)
 
+- **[TestFlightでDotchaをインストール](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5以降のiPhoneで公開リンクを開きます。オフラインデモや音声通話には、グラスをBluetoothヘッドセットとして使う場合もMetaの招待は不要です。
+- **[Metaベータの招待を申請](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — グラスのカメラを使う場合のみ、非公開フォームにMeta AIで使っているメールアドレスを入力してください。招待メールが届いたら承諾します。
+
+## Xcodeでビルドしてインストールする方法
+
 Macの **Xcode** でGitHubから取得したファイルを自分のiPhone用のアプリにします。プログラミングの経験は不要です。GitHubのリポジトリ、Xcodeのプロジェクト、iPhoneのアプリの名前はすべて **Dotcha** です。
 
 ## 1. 試したいことを選ぶ
