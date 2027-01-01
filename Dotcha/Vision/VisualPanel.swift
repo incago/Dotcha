@@ -13,6 +13,8 @@ struct VisualPanel: View {
     @State private var handsFreeConsent = false
     @State private var permission = false
     @FocusState.Binding var editing: Bool
+    let previewHeight: CGFloat
+    @State private var enlargedShot: UUID?
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
 
@@ -214,8 +216,22 @@ struct VisualPanel: View {
             Button(tr("촬영 취소")) { visual.cancel() }
         case .review:
             if let shot = visual.photo {
-                Image(uiImage: shot.image).resizable().scaledToFit().frame(maxHeight: 175)
-                    .clipShape(RoundedRectangle(cornerRadius: 14)).privacySensitive()
+                let enlarged = enlargedShot == shot.id
+                Button {
+                    editing = false
+                    enlargedShot = enlarged ? nil : shot.id
+                } label: {
+                    Image(uiImage: shot.image).resizable().scaledToFit()
+                        .frame(maxHeight: enlarged ? nil : previewHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 14)).privacySensitive()
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: enlarged ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                                .font(.footnote.bold()).foregroundStyle(.white)
+                                .frame(width: 32, height: 32).background(.black.opacity(0.65), in: Circle())
+                                .padding(6)
+                        }
+                }.buttonStyle(.plain).accessibilityIdentifier("photoPreview")
+                    .accessibilityLabel(enlarged ? tr("사진 축소") : tr("사진 확대"))
                 Text(shot.simulated ? tr("모의 사진 · 테스트용") : tr("안경 사진 한 장 · JPEG"))
                     .foregroundStyle(.secondary)
                 reviewControls(for: shot.id)

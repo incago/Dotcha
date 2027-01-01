@@ -741,3 +741,5 @@
 "Meta SDK · 온도 경고" = "Meta SDK · Alerta de temperatura";
 "Meta SDK · 안경에 연결할 수 없음" = "Meta SDK · Gafas no disponibles";
 "Meta SDK · 세션 오류" = "Meta SDK · Error de sesión";
+"사진 확대" = "Ampliar foto";
+"사진 축소" = "Reducir foto";

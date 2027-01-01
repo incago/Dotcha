@@ -27,6 +27,7 @@
 		4F3151A733393B8F9D74BA6E /* SessionMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F4064177F839EFA7BA1F81 /* SessionMetrics.swift */; };
 		099AD1617FCB4BB3811A960C /* CallDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38C04036FBB04C32BB03C43E /* CallDiagnostics.swift */; };
 		56BE894FC780076277BD6F3C /* ColorBars.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = C0F91E0D9A09BAF1557F485A /* ColorBars.mp4 */; };
+		AA61A97EFB7E5556138DA300 /* AdaptiveWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB61A97EFB7E5556138DA300 /* AdaptiveWorkspace.swift */; };
 		60959B84D68BC515ED07FFDD /* DotchaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDFF1EA62F0ABBA02CC8903 /* DotchaApp.swift */; };
 		63BCE180E53B165552CB70DE /* GlassesRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C381F7F01DE21A9CEC0698EE /* GlassesRemote.swift */; };
 		666645B623C877E9453B7A99 /* MetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE0C9030A5B668201709EE8 /* MetricsTests.swift */; };
@@ -112,6 +113,7 @@
 		7994EEBBE755409D93C40E74 /* Release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		935820B5034789F3025D07FC /* Shared.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		94519F97AFAA5E50EB3EB46C /* DotBrowser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DotBrowser.swift; sourceTree = "<group>"; };
+		BB61A97EFB7E5556138DA300 /* AdaptiveWorkspace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdaptiveWorkspace.swift; sourceTree = "<group>"; };
 		9CDFF1EA62F0ABBA02CC8903 /* DotchaApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DotchaApp.swift; sourceTree = "<group>"; };
 		A3F2FAAE13E7726E0CD515C6 /* VisualPanel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisualPanel.swift; sourceTree = "<group>"; };
 		A65BAC3796BD67F452815BE1 /* Dotcha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dotcha.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -249,6 +251,7 @@
 				E350CBEC9E566DF8282EA930 /* CameraModel.swift */,
 				3A1B825F858C751E6AC0DF9D /* CameraView.swift */,
 				82D10A888E91C70A9D9553EF /* Diagnostics.swift */,
+				BB61A97EFB7E5556138DA300 /* AdaptiveWorkspace.swift */,
 				9CDFF1EA62F0ABBA02CC8903 /* DotchaApp.swift */,
 				F745C29458B3AD8D7C4868EC /* Glasses.swift */,
 				6CEA3AA9D67E4A8D8F293DC9 /* PrivacyInfo.xcprivacy */,
@@ -492,6 +495,7 @@
 				CFA092DD23304147CD8C69A4 /* CameraModel.swift in Sources */,
 				6F096D3878E99584CE5C05A9 /* CameraView.swift in Sources */,
 				121A28F7920864E25AB3DA89 /* Diagnostics.swift in Sources */,
+				AA61A97EFB7E5556138DA300 /* AdaptiveWorkspace.swift in Sources */,
 				60959B84D68BC515ED07FFDD /* DotchaApp.swift in Sources */,
 				08FBB76A2E0125B5887BA9BD /* Glasses.swift in Sources */,
 				2E78CD0AE54207DF580AE10A /* DotBrowser.swift in Sources */,
@@ -650,7 +654,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -673,7 +677,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -695,7 +699,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -719,7 +723,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/SoftAP.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/SoftAP.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -743,7 +747,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -764,7 +768,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -847,7 +851,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -871,7 +875,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -894,7 +898,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 60;
+				CURRENT_PROJECT_VERSION = 61;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;

@@ -3,6 +3,23 @@ import XCTest
 
 @MainActor
 final class CameraTests: XCTestCase {
+    func testWorkspaceUsesBothSidesOnlyForWideLayouts() {
+        let open = CGSize(width: 880, height: 560)
+        let fold = CGRect(x: 398, y: 0, width: 24, height: 560)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: open, division: fold), .columns)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: open, division: nil), .columns)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: CGSize(width: 400, height: 610), division: nil), .single)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: CGSize(width: 570, height: 300), division: nil), .single)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: open, division: fold.offsetBy(dx: 270, dy: 0)), .single)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: open, division: fold.offsetBy(dx: -270, dy: 0)), .single)
+    }
+
+    func testTallInnerScreenStaysSingleEvenWithKeyboard() {
+        let fold = CGRect(x: 0, y: 404, width: 660, height: 20)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: CGSize(width: 660, height: 870), division: nil), .single)
+        XCTAssertEqual(WorkspaceLayout.resolve(size: CGSize(width: 660, height: 360), division: fold), .single)
+    }
+
     func testShutterDiagnosticsSeparateBatteryAndHeatAndStopAtDisable() {
         let log = CallDiagnostics()
         log.begin()

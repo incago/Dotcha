@@ -69,9 +69,7 @@ struct CameraView: View {
             if connecting && !voice {
                 homeConnection
             } else if model.active {
-                Finder(model: model)
-                cameraStatus
-                controls
+                cameraWorkspace
             } else {
                 home
             }
@@ -85,7 +83,7 @@ struct CameraView: View {
         }
         .tint(.ink)
         .accessibilityHidden(voice)
-        .sheet(isPresented: $offlineDemo, onDismiss: showOngoingCall) {
+        .fullScreenCover(isPresented: $offlineDemo, onDismiss: showOngoingCall) {
             OfflineDemo()
         }
         .modifier(VoiceSessionEvents(account: account, camera: model))
@@ -313,64 +311,141 @@ struct CameraView: View {
         return !model.registered && !model.simulated
     }
 
-    @ViewBuilder private var home: some View {
+    private var cameraWorkspace: some View {
+        GeometryReader { proxy in
+            let layout = WorkspaceLayout(proxy: proxy)
+            if layout == .single {
+                VStack(spacing: 16) {
+                    Finder(model: model)
+                    cameraStatus
+                    controls
+                }
+            } else {
+                WorkspacePanes {
+                    Finder(model: model)
+                } secondary: {
+                    VStack(spacing: 20) {
+                        ScrollView {
+                            VStack(spacing: 20) {
+                                GlassesStatus(model: model)
+                                cameraStatus
+                            }.padding(16).background(Color.surface, in: RoundedRectangle(cornerRadius: 22))
+                        }.defaultScrollAnchor(.center, for: .alignment)
+                        controls
+                    }
+                }
+            }
+        }
+    }
+
+    private var home: some View {
         let ready = opensDialer && account.selected != nil
+        return GeometryReader { proxy in
+            let layout = WorkspaceLayout(proxy: proxy)
+            if layout == .single {
+                VStack(spacing: 16) {
+                    homeOverview(ready: ready, split: false)
+                    homeNotice(ready: ready)
+                    demoButton(ready: ready)
+                    homeButtons(ready: ready)
+                }
+            } else {
+                WorkspacePanes {
+                    VStack(spacing: 12) {
+                        homeOverview(ready: ready, split: true)
+                        homeButtons(ready: ready)
+                    }
+                } secondary: {
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            if !needsCameraSetup || model.registering {
+                                GlassesStatus(model: model)
+                            }
+                            equipment(ready: ready)
+                            demoButton(ready: ready)
+                        }.frame(maxWidth: .infinity)
+                    }.defaultScrollAnchor(.center, for: .alignment)
+                }
+            }
+        }
+    }
+
+    private func homeOverview(ready: Bool, split: Bool) -> some View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 12) {
                     Spacer(minLength: 12)
-                    DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(248, max(126, proxy.size.height * 0.38)))
-                        .padding(.bottom, 4)
-                    VStack(spacing: 6) {
-                        Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.connectedName ?? tr("내 Dot과 통화하기"))
-                            .font(.title.bold()).privacySensitive()
-                        Text(homeSubtitle)
-                            .privacySensitive()
-                            .font(.subheadline).foregroundStyle(Color.detail)
-                    }.multilineTextAlignment(.center)
-                    if !needsCameraSetup || model.registering {
+                    homeIdentity(height: proxy.size.height)
+                    if split {
+                        homeNotice(ready: ready)
+                    } else if !needsCameraSetup || model.registering {
                         GlassesStatus(model: model)
                     }
                     Spacer(minLength: 20)
-                    VStack(spacing: 0) {
-                        if ready {
-                            homeRemote
-                            Divider().padding(.leading, ControlLabel.textInset)
-                        }
-                        if !needsCameraSetup {
-                            controls
-                        } else {
-                            GlassesSetup(usesChannel: MetaCallback.usesChannel || model.simulated, registering: model.registering) {
-                                if model.simulated {
-                                    ControlLabel(title: tr("Meta AI에서 안경 등록"), symbol: "arrow.up.right")
-                                } else {
-                                    cameraButton.buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 18)
-                    .background(Color.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    if !split { equipment(ready: ready) }
                 }
-                .frame(minHeight: proxy.size.height)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }.scrollIndicators(.hidden)
         }
+    }
+
+    @ViewBuilder private func homeIdentity(height: CGFloat) -> some View {
+        DotAvatar(size: textSize.isAccessibilitySize ? 96 : min(248, max(126, height * 0.38)))
+            .padding(.bottom, 4)
+        VStack(spacing: 6) {
+            Text(account.browser.needsLogin ? tr("ChatGPT 연결 확인") : account.connectedName ?? tr("내 Dot과 통화하기"))
+                .font(.title.bold()).privacySensitive()
+            Text(homeSubtitle)
+                .privacySensitive()
+                .font(.subheadline).foregroundStyle(Color.detail)
+        }.multilineTextAlignment(.center)
+    }
+
+    private func equipment(ready: Bool) -> some View {
+        VStack(spacing: 0) {
+            if ready {
+                homeRemote
+                Divider().padding(.leading, ControlLabel.textInset)
+            }
+            if !needsCameraSetup {
+                controls
+            } else {
+                GlassesSetup(usesChannel: MetaCallback.usesChannel || model.simulated, registering: model.registering) {
+                    if model.simulated {
+                        ControlLabel(title: tr("Meta AI에서 안경 등록"), symbol: "arrow.up.right")
+                    } else {
+                        cameraButton.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .background(Color.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    @ViewBuilder private func homeNotice(ready: Bool) -> some View {
         if !ready, !restoring, let issue = account.browser.issue ?? account.notice {
             Text(issue).font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.center)
         } else if !opensDialer && account.browser.web == nil && !hasSavedDot {
             Text(tr("%@는 ChatGPT에 연결하는 비공식 앱입니다.", AppIdentity.name))
                 .font(.footnote).foregroundStyle(Color.detail).multilineTextAlignment(.center)
         }
+        if ready && model.glassesLinked != true && !model.simulated {
+            Text(tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Color.detail)
+        }
+    }
+
+    @ViewBuilder private func demoButton(ready: Bool) -> some View {
         if !ready && !restoring && !account.call.busy && !account.busy {
             Button { offlineDemo = true } label: {
                 Label(tr("로그인 없이 데모 체험"), systemImage: "play.circle")
                     .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }.accessibilityIdentifier("offlineDemo")
         }
-        if ready && model.glassesLinked != true && !model.simulated {
-            Text(tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
-                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Color.detail)
-        }
+    }
+
+    private func homeButtons(ready: Bool) -> some View {
         HStack(spacing: 12) {
             if restoring {
                 ProgressView(tr("최근 Dot 확인 중")).frame(maxWidth: .infinity, minHeight: 56)
@@ -662,41 +737,64 @@ private struct PhotoReview: View {
                 Button { dismiss() } label: { ToolbarIcon(symbol: "xmark") }
                     .accessibilityLabel(tr("닫기")).accessibilityIdentifier("closeReview")
             }
-            Image(uiImage: shot.image).resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 20)).privacySensitive()
-                .accessibilityLabel(tr("수신한 사진")).accessibilityIdentifier("receivedPhoto")
-                .frame(maxHeight: .infinity)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) {
-                    Text(shot.dimensions)
-                    transferDetails
-                }.fixedSize()
-                VStack(spacing: 6) {
-                    Text(shot.dimensions)
-                    transferDetails
-                }
-            }
-            .font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
-            .fixedSize(horizontal: false, vertical: true)
-            let saved = model.savedID == shot.id
-            Button {
-                Task { await model.save() }
-            } label: {
-                if saved {
-                    Label(tr("저장 완료"), systemImage: "checkmark")
+            GeometryReader { proxy in
+                let layout = WorkspaceLayout(proxy: proxy)
+                if layout == .single {
+                    VStack(spacing: 16) {
+                        photo
+                        saveControls
+                    }
                 } else {
-                    ViewThatFits(in: .horizontal) {
-                        Label(tr("사진 보관함에 저장"), systemImage: "square.and.arrow.down").fixedSize()
-                        Label(tr("사진 저장"), systemImage: "square.and.arrow.down")
+                    WorkspacePanes {
+                        photo
+                    } secondary: {
+                        ScrollView {
+                            VStack(spacing: 22) { saveControls }
+                        }.defaultScrollAnchor(.center, for: .alignment)
                     }
                 }
-            }.buttonStyle(Primary()).disabled(model.saving || saved)
-                .accessibilityLabel(saved ? tr("저장 완료") : tr("사진 보관함에 저장"))
+            }
         }
         .padding(20).tint(.ink).background(Color.paper.ignoresSafeArea())
         .alert(tr("안내"), isPresented: Binding(get:{ model.issue != nil }, set:{ if !$0 { model.issue = nil } })) {
             Button(tr("확인"),role:.cancel) {}
         } message: { Text(model.issue ?? "") }
+    }
+
+    private var photo: some View {
+        Image(uiImage: shot.image).resizable().scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 20)).privacySensitive()
+            .accessibilityLabel(tr("수신한 사진")).accessibilityIdentifier("receivedPhoto")
+            .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var saveControls: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                Text(shot.dimensions)
+                transferDetails
+            }.fixedSize()
+            VStack(spacing: 6) {
+                Text(shot.dimensions)
+                transferDetails
+            }
+        }
+        .font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+        .fixedSize(horizontal: false, vertical: true)
+        let saved = model.savedID == shot.id
+        Button {
+            Task { await model.save() }
+        } label: {
+            if saved {
+                Label(tr("저장 완료"), systemImage: "checkmark")
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    Label(tr("사진 보관함에 저장"), systemImage: "square.and.arrow.down").fixedSize()
+                    Label(tr("사진 저장"), systemImage: "square.and.arrow.down")
+                }
+            }
+        }.buttonStyle(Primary()).disabled(model.saving || saved)
+            .accessibilityLabel(saved ? tr("저장 완료") : tr("사진 보관함에 저장"))
     }
 
     private var transferDetails: some View {
@@ -724,64 +822,100 @@ private struct OfflineDemo: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    if step == .ready {
-                        DotAvatar(size: 160)
-                        Text(tr("안경으로 보고, %@에게 물어보세요.", "Dot")).font(.title2.bold())
-                    } else {
-                        CallPortrait(name: "Dot", state: expression, animate: !reduceMotion && scenePhase == .active, compactLayout: step != .live)
-                        if step == .review || step == .answer {
-                            ZStack {
-                                LinearGradient(colors: [.indigo.opacity(0.24), .cyan.opacity(0.12)],
-                                               startPoint: .top, endPoint: .bottom)
-                                Image(systemName: "sun.max.fill").font(.title).foregroundStyle(.orange)
-                                    .offset(x: 74, y: -56)
-                                Image(systemName: "bicycle").font(.system(size: 78, weight: .medium))
-                                    .foregroundStyle(Color.indigo).offset(y: 18)
-                            }
-                            .frame(height: 184).clipShape(RoundedRectangle(cornerRadius: 22))
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(tr("햇빛 아래 보라색 자전거가 있어요."))
-                            Text(tr("무엇이 보여요?")).font(.headline)
-                            if step == .answer {
-                                Text(tr("햇빛 아래 보라색 자전거가 있어요."))
-                                    .padding().background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
-                                    .accessibilityIdentifier("demoAnswer")
-                            }
+        VStack(spacing: 12) {
+            HStack {
+                Text(tr("오프라인 데모")).font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(tr("닫기")) { dismiss() }.frame(minHeight: 44).accessibilityIdentifier("demoClose")
+            }
+            GeometryReader { proxy in
+                let wide = WorkspaceLayout(proxy: proxy) == .columns
+                if wide {
+                    WorkspacePanes {
+                        VStack(spacing: 12) {
+                            ScrollView {
+                                VStack(spacing: 18) { portrait }
+                                    .frame(maxWidth: .infinity)
+                            }.defaultScrollAnchor(.center, for: .alignment)
+                            callButtons
                         }
+                    } secondary: {
+                        demoContent(showPortrait: false)
                     }
+                } else {
+                    VStack(spacing: 12) {
+                        demoContent(showPortrait: true)
+                        callButtons
+                    }
+                }
+            }
+        }
+        .multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 12)
+        .background(Color.paper.ignoresSafeArea()).tint(.ink)
+    }
+
+    @ViewBuilder private var portrait: some View {
+        if step == .ready {
+            DotAvatar(size: 160)
+            Text(tr("안경으로 보고, %@에게 물어보세요.", "Dot")).font(.title2.bold())
+        } else {
+            CallPortrait(name: "Dot", state: expression, animate: !reduceMotion && scenePhase == .active,
+                         compactLayout: step != .live)
+        }
+    }
+
+    private func demoContent(showPortrait: Bool) -> some View {
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(spacing: 18) {
+                    if showPortrait { portrait }
+                    example
                     Text(tr("예시 화면입니다. 마이크와 카메라를 사용하지 않고 외부로 전송하지 않아요."))
                         .font(.subheadline).foregroundStyle(Color.detail)
-                    actions
-                }.multilineTextAlignment(.center).padding(22).frame(maxWidth: .infinity)
+                }.frame(maxWidth: .infinity)
+            }.defaultScrollAnchor(.center, for: .alignment)
+            actions
+        }
+    }
+
+    @ViewBuilder private var example: some View {
+        if step == .review || step == .answer {
+            ZStack {
+                LinearGradient(colors: [.indigo.opacity(0.24), .cyan.opacity(0.12)],
+                               startPoint: .top, endPoint: .bottom)
+                Image(systemName: "sun.max.fill").font(.title).foregroundStyle(.orange)
+                    .offset(x: 74, y: -56)
+                Image(systemName: "bicycle").font(.system(size: 78, weight: .medium))
+                    .foregroundStyle(Color.indigo).offset(y: 18)
             }
-            .navigationTitle(tr("오프라인 데모"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("닫기")) { dismiss() }.accessibilityIdentifier("demoClose")
+            .frame(height: 184).clipShape(RoundedRectangle(cornerRadius: 22))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(tr("햇빛 아래 보라색 자전거가 있어요."))
+            Text(tr("무엇이 보여요?")).font(.headline)
+            if step == .answer {
+                Text(tr("햇빛 아래 보라색 자전거가 있어요."))
+                    .padding().background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .accessibilityIdentifier("demoAnswer")
+            }
+        }
+    }
+
+    @ViewBuilder private var callButtons: some View {
+        if step != .ready {
+            HStack(spacing: 30) {
+                Button { muted.toggle() } label: {
+                    Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
+                        .frame(width: 62, height: 62).background(Color.surface, in: Circle())
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if step != .ready {
-                    HStack(spacing: 30) {
-                        Button { muted.toggle() } label: {
-                            Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
-                                .frame(width: 62, height: 62).background(Color.surface, in: Circle())
-                        }
-                        .accessibilityLabel(muted ? tr("음소거 해제") : tr("음소거"))
-                        .accessibilityIdentifier("demoMute")
-                        Button { dismiss() } label: {
-                            Image(systemName: "phone.down.fill").foregroundStyle(.white)
-                                .frame(width: 62, height: 62).background(.red, in: Circle())
-                        }
-                        .accessibilityLabel(tr("데모 종료")).accessibilityIdentifier("demoEnd")
-                    }.font(.title2).padding().frame(maxWidth: .infinity).background(.bar)
+                .accessibilityLabel(muted ? tr("음소거 해제") : tr("음소거"))
+                .accessibilityIdentifier("demoMute")
+                Button { dismiss() } label: {
+                    Image(systemName: "phone.down.fill").foregroundStyle(.white)
+                        .frame(width: 62, height: 62).background(.red, in: Circle())
                 }
-            }
-        }.tint(.ink)
+                .accessibilityLabel(tr("데모 종료")).accessibilityIdentifier("demoEnd")
+            }.font(.title2).frame(maxWidth: .infinity)
+        }
     }
 
     @ViewBuilder private var actions: some View {

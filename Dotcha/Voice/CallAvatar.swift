@@ -144,10 +144,6 @@ struct CallAvatar: View {
             .onChange(of: call.visual.attachmentConfirmed) { _, confirmed in
                 if confirmed && visible && !reduceMotion { nod += 1 }
             }
-            .onChange(of: [visible, reduceMotion], initial: true) {
-                call.showAvatar(visible, animateMic: !reduceMotion)
-            }
-            .onDisappear { call.showAvatar(false) }
     }
 }
 

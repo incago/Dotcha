@@ -326,6 +326,9 @@ struct VoiceView: View {
     private var call: DotCall { account.call }
     private var remote: GlassesRemote { account.remote }
     @FocusState private var editingQuestion: Bool
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private enum Sheet: String, Identifiable {
         case settings, metrics, history
         var id: String { rawValue }
@@ -421,16 +424,18 @@ struct VoiceView: View {
         }
     }
 
+    private var sideTitle: Bool { widthClass == .regular || heightClass == .compact }
+
     var body: some View {
-        VStack(spacing: editingQuestion ? 4 : 16) {
+        VStack(spacing: editingQuestion || sideTitle ? 4 : 16) {
             HStack {
                 if !call.busy {
                     Button { dismiss() } label: { ToolbarIcon(symbol: "xmark") }
                         .accessibilityLabel(tr("닫기")).disabled(account.busy)
-                } else if editingQuestion || call.phase == .live {
+                } else if !sideTitle && (editingQuestion || call.phase == .live) {
                     Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                 }
-                Spacer()
+                if !sideTitle { Spacer() }
                 if call.phase == .live, let since = call.since {
                     Text(since, style: .timer).font(.headline).monospacedDigit()
                         .foregroundStyle(Color.detail).fixedSize()
@@ -464,7 +469,7 @@ struct VoiceView: View {
                         ToolbarIcon(symbol: "ellipsis")
                     }.disabled(account.busy).accessibilityLabel(tr("계정 설정"))
                 }
-            }.frame(minHeight: 44).padding(.top, 12)
+            }.frame(minHeight: 44).padding(.top, sideTitle ? 0 : 12)
             if let notice = account.notice, browser.issue == nil { warning(notice) }
             if let view = browser.web {
                 ZStack {
@@ -752,76 +757,144 @@ struct VoiceView: View {
     }
 
     private func dialer(_ dot: PersonalDot) -> some View {
-        let controlSize: CGFloat = editingQuestion ? 52 : 72
-        return VStack(spacing: editingQuestion ? 6 : 18) {
-            if call.phase == .live {
-                CallAvatar(call: call, name: dot.name, visible: scenePhase == .active && sheet == nil,
-                           compact: editingQuestion || call.reconnecting || call.visual.phase == .review)
-                    .accessibilityIdentifier("callAvatar")
-            }
-            ScrollViewReader { proxy in
-                dialerContent(dot)
-                    .onChange(of: call.busy) { _, started in
-                        if started { proxy.scrollTo("dialerTop", anchor: .top) }
+        GeometryReader { proxy in
+            let layout = WorkspaceLayout(proxy: proxy)
+            if layout == .single {
+                VStack(spacing: editingQuestion ? 6 : 18) {
+                    if call.phase == .live && proxy.size.height > 200 {
+                        avatar(dot, compact: editingQuestion || call.reconnecting ||
+                               call.visual.phase == .review || proxy.size.height < 530)
                     }
-                    .onChange(of: call.issue) { _, issue in
-                        if issue != nil {
-                            proxy.scrollTo(textSize.isAccessibilitySize ? "callIssue" : "dialerTop", anchor: .top)
-                        }
-                    }
-                    .onChange(of: editingQuestion) { _, editing in
-                        if editing { proxy.scrollTo(VisualPanel.Anchor.question, anchor: .center) }
-                    }
-                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                        // Keyboard avoidance may show just the caret, leaving other lines under the call controls.
-                        if editingQuestion { proxy.scrollTo(VisualPanel.Anchor.question, anchor: .center) }
-                    }
-                    .onChange(of: call.visual.phase) { previous, phase in
-                        // The review panel itself can disappear during network recovery.
-                        if phase != .review { editingQuestion = false }
-                        if phase == .waiting || phase == .failed || (phase == .delivered && previous != .waiting)
-                            || (phase == .ready && !call.visual.status.isEmpty) {
-                            proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
-                        }
-                    }
-                    .onChange(of: call.reconnecting) { _, recovering in
-                        if recovering || call.visual.recoveryDetail != nil {
-                            proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
-                        }
-                    }
-                    .onChange(of: scenePhase) { _, phase in
-                        if phase == .active, call.visual.phase == .ready, !call.visual.status.isEmpty {
-                            proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
-                        }
-                    }
-            }
-            if call.busy {
-                HStack(spacing: 36) {
-                    if call.phase == .live {
-                        Button { call.toggleMute() } label: {
-                            Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill").font(.title2)
-                                .foregroundStyle(call.muted ? Color.paper : Color.ink).frame(width: controlSize, height: controlSize)
-                                .background(call.muted ? Color.ink : Color.surface, in: Circle())
-                        }.disabled(call.pendingMute != nil)
-                            .accessibilityLabel(call.muted ? tr("음소거 해제") : tr("음소거"))
-                            .accessibilityValue(call.pendingMute == nil ? "" : tr("시스템 확인 중"))
-                    }
-                    Button { call.end() } label: {
-                        Image(systemName: "phone.down.fill").font(.title2).foregroundStyle(.white)
-                            .frame(width: controlSize, height: controlSize).background(.red, in: Circle())
-                    }.disabled(call.phase == .ending).accessibilityLabel(tr("통화 종료"))
-                }.padding(.bottom, editingQuestion ? 0 : 20)
-            } else {
-                if remote.autoEnabled || camera.glassesLinked != true {
-                    Text(remote.autoEnabled ? tr("자동 시작은 리모컨 발신에만 적용됩니다.") : tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
-                        .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    activity(dot, split: false)
+                    callControls(dot, split: false)
                 }
-                Button { account.placeCall(dot) } label: {
-                    Label(account.callLabel, systemImage: "phone.fill")
-                        .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
-                }.buttonStyle(Primary()).accessibilityIdentifier("callFromOptions")
-                    .disabled(scenePhase != .active || account.busy || browser.needsLogin || account.selected == nil || browser.web == nil)
+            } else {
+                WorkspacePanes {
+                    VStack(spacing: 12) {
+                        ScrollView {
+                            VStack(spacing: 16) {
+                                if call.phase == .live {
+                                    avatar(dot, compact: editingQuestion || proxy.size.height < 350)
+                                    GlassesStatus(model: camera)
+                                    audioRoute
+                                } else {
+                                    dialerIdentity(dot)
+                                }
+                            }.frame(maxWidth: .infinity)
+                        }.defaultScrollAnchor(.center, for: .alignment)
+                        callControls(dot, split: true)
+                    }
+                } secondary: {
+                    activity(dot, split: true)
+                }
             }
+        }
+        // The portrait and wide avatars share one activity monitor. A departing
+        // pane must not disable the monitor for the incoming one.
+        .onChange(of: [avatarVisible, reduceMotion], initial: true) {
+            call.showAvatar(avatarVisible, animateMic: !reduceMotion)
+        }
+        .onDisappear { call.showAvatar(false) }
+    }
+
+    private var avatarVisible: Bool { call.phase == .live && scenePhase == .active && sheet == nil }
+
+    private func avatar(_ dot: PersonalDot, compact: Bool) -> some View {
+        CallAvatar(call: call, name: dot.name, visible: avatarVisible, compact: compact)
+            .accessibilityIdentifier("callAvatar")
+    }
+
+    private var audioRoute: some View {
+        Label(call.bluetooth ? tr("Bluetooth 통화 오디오") : tr("iPhone 통화 오디오"), systemImage: "speaker.wave.2")
+            .font(.footnote).foregroundStyle(.secondary)
+    }
+
+    private func activity(_ dot: PersonalDot, split: Bool) -> some View {
+        GeometryReader { pane in
+            let previewHeight = split ? min(360, max(115, pane.size.height - 242))
+                                      : min(175, max(85, pane.size.height - 258))
+            scrollableActivity(dot, split: split, previewHeight: previewHeight)
+        }
+    }
+
+    private func scrollableActivity(_ dot: PersonalDot, split: Bool, previewHeight: CGFloat) -> some View {
+        ScrollViewReader { proxy in
+            dialerContent(dot, split: split, previewHeight: previewHeight)
+                .onAppear {
+                    if editingQuestion { proxy.scrollTo(VisualPanel.Anchor.question, anchor: .center) }
+                }
+                .onChange(of: call.busy) { _, started in
+                    if started { proxy.scrollTo("dialerTop", anchor: .top) }
+                }
+                .onChange(of: call.issue) { _, issue in
+                    if issue != nil {
+                        proxy.scrollTo(textSize.isAccessibilitySize ? "callIssue" : "dialerTop", anchor: .top)
+                    }
+                }
+                .onChange(of: editingQuestion) { _, editing in
+                    if editing { proxy.scrollTo(VisualPanel.Anchor.question, anchor: .center) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    // Keyboard avoidance may show just the caret, leaving other lines under the call controls.
+                    if editingQuestion { proxy.scrollTo(VisualPanel.Anchor.question, anchor: .center) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+                    // With stacked actions the send button may be only partly
+                    // visible when the focused field returns to its normal size.
+                    if !editingQuestion && textSize >= .xxLarge && call.visual.phase == .review &&
+                        scenePhase == .active && !call.reconnecting {
+                        proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .bottom)
+                    }
+                }
+                .onChange(of: call.visual.phase) { previous, phase in
+                    // The review panel itself can disappear during network recovery.
+                    if phase != .review { editingQuestion = false }
+                    if phase == .waiting || phase == .failed || (phase == .delivered && previous != .waiting)
+                        || (phase == .ready && !call.visual.status.isEmpty) {
+                        proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
+                    }
+                }
+                .onChange(of: call.reconnecting) { _, recovering in
+                    if recovering || call.visual.recoveryDetail != nil {
+                        proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
+                    }
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active, call.visual.phase == .ready, !call.visual.status.isEmpty {
+                        proxy.scrollTo(VisualPanel.Anchor.panel, anchor: .top)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder private func callControls(_ dot: PersonalDot, split: Bool) -> some View {
+        if call.busy {
+            let controlSize: CGFloat = editingQuestion ? 52 : (split ? 64 : 72)
+            HStack(spacing: 36) {
+                if call.phase == .live {
+                    Button { call.toggleMute() } label: {
+                        Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill").font(.title2)
+                            .foregroundStyle(call.muted ? Color.paper : Color.ink).frame(width: controlSize, height: controlSize)
+                            .background(call.muted ? Color.ink : Color.surface, in: Circle())
+                    }.disabled(call.pendingMute != nil)
+                        .accessibilityLabel(call.muted ? tr("음소거 해제") : tr("음소거"))
+                        .accessibilityValue(call.pendingMute == nil ? "" : tr("시스템 확인 중"))
+                }
+                Button { call.end() } label: {
+                    Image(systemName: "phone.down.fill").font(.title2).foregroundStyle(.white)
+                        .frame(width: controlSize, height: controlSize).background(.red, in: Circle())
+                }.disabled(call.phase == .ending).accessibilityLabel(tr("통화 종료"))
+            }.padding(.bottom, editingQuestion || split ? 0 : 20)
+        } else {
+            if remote.autoEnabled || camera.glassesLinked != true {
+                Text(remote.autoEnabled ? tr("자동 시작은 리모컨 발신에만 적용됩니다.") : tr("안경 연결 전에는 iPhone에서 소리가 날 수 있어요."))
+                    .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            }
+            Button { account.placeCall(dot) } label: {
+                Label(account.callLabel, systemImage: "phone.fill")
+                    .privacySensitive().lineLimit(2).minimumScaleFactor(0.8)
+            }.buttonStyle(Primary()).accessibilityIdentifier("callFromOptions")
+                .disabled(scenePhase != .active || account.busy || browser.needsLogin || account.selected == nil || browser.web == nil)
         }
     }
 
@@ -843,32 +916,28 @@ struct VoiceView: View {
         .padding(.vertical, large ? 0 : 10)
     }
 
-    private func dialerContent(_ dot: PersonalDot) -> some View {
+    private func dialerContent(_ dot: PersonalDot, split: Bool, previewHeight: CGFloat) -> some View {
         let showReceipt = !call.busy && call.unconfirmedPhoto
         return ScrollView {
             VStack(spacing: 18) {
                 if showReceipt, let issue = call.issue {
                     callIssue(issue)
                 }
-                if call.phase == .live {
-                    GlassesStatus(model: camera)
-                } else {
-                    dialerIdentity(dot)
+                if !split {
+                    if call.phase == .live { GlassesStatus(model: camera) }
+                    else { dialerIdentity(dot) }
                 }
                 if call.reconnecting {
                     recoveryNotice.id(VisualPanel.Anchor.panel)
                 } else if call.phase == .live, call.visual.destination == dot {
-                    VisualPanel(call: call, camera: camera, dot: dot, editing: $editingQuestion)
+                    VisualPanel(call: call, camera: camera, dot: dot, editing: $editingQuestion, previewHeight: previewHeight)
                         // Disabling a focused multiline field during deactivation can
                         // loop in UIKit's keyboard dismissal. Gate review buttons separately.
                         .disabled(scenePhase != .active && call.visual.phase != .review)
                         .allowsHitTesting(scenePhase == .active)
                         .id(VisualPanel.Anchor.panel)
                 }
-                if call.phase == .live {
-                    Label(call.bluetooth ? tr("Bluetooth 통화 오디오") : tr("iPhone 통화 오디오"), systemImage: "speaker.wave.2")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+                if !split && call.phase == .live { audioRoute }
                 if !showReceipt, let issue = call.issue { callIssue(issue) }
                 if !call.busy && !browser.needsLogin {
                     remoteControls.disabled(account.busy)
@@ -887,7 +956,10 @@ struct VoiceView: View {
                     if !call.recent.isEmpty { history }
                 }
             }.frame(maxWidth: .infinity).id("dialerTop")
-        }.scrollDismissesKeyboard(.interactively)
+        }
+        .accessibilityIdentifier("callActivity")
+        .defaultScrollAnchor(!split ? .top : .center, for: .alignment)
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func callIssue(_ issue: String) -> some View {
@@ -1070,7 +1142,7 @@ struct LoginFrame<Page: View>: View {
         return tr("로그인을 마치고 ChatGPT로 돌아오세요.")
     }
 
-    var body: some View {
+    private var signInPage: some View {
         VStack(spacing: keyboardVisible ? 6 : 12) {
             if !offline {
                 HStack(spacing: 10) {
@@ -1112,21 +1184,50 @@ struct LoginFrame<Page: View>: View {
                     }.defaultScrollAnchor(.center, for: .alignment)
                 }
             }.clipShape(RoundedRectangle(cornerRadius: 20))
-            if offline {
-                Button(tr("다시 열기"), action: retry).buttonStyle(Primary())
-            } else if !keyboardVisible {
-                if let issue {
-                    Label(issue, systemImage: "exclamationmark.circle").font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(hint).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+    }
+
+    @ViewBuilder private var signInActions: some View {
+        if offline {
+            Button(tr("다시 열기"), action: retry).buttonStyle(Primary())
+        } else if !keyboardVisible {
+            if let issue {
+                Label(issue, systemImage: "exclamationmark.circle").font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(hint).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            Button(action: fetch) {
+                HStack {
+                    if busy { ProgressView().tint(.paper).controlSize(.small) }
+                    Text(busy ? tr("불러오는 중…") : tr("내 Dot 불러오기"))
                 }
-                Button(action: fetch) {
-                    HStack {
-                        if busy { ProgressView().tint(.paper).controlSize(.small) }
-                        Text(busy ? tr("불러오는 중…") : tr("내 Dot 불러오기"))
-                    }
-                }.buttonStyle(Primary()).disabled(busy || !ready)
+            }.buttonStyle(Primary()).disabled(busy || !ready)
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let fold = WorkspaceLayout.division(in: proxy)
+            let wide = WorkspaceLayout.resolve(size: proxy.size, division: fold) == .columns
+            // Switch axes in place so WebKit retains the page and focused input.
+            let layout = wide ? AnyLayout(HStackLayout(spacing: (fold?.width ?? 0) + 24))
+                              : AnyLayout(VStackLayout(spacing: keyboardVisible ? 0 : 12))
+            layout {
+                signInPage.frame(width: wide ? (fold?.minX ?? proxy.size.width / 2) - 12 : nil)
+                if wide {
+                    ScrollView {
+                        VStack(spacing: 16) {
+                            if !offline {
+                                DotAvatar(size: min(160, proxy.size.height * 0.3))
+                                Text(tr("ChatGPT 연결 확인")).font(.title2.bold())
+                            }
+                            signInActions
+                        }.frame(maxWidth: .infinity).multilineTextAlignment(.center)
+                    }.defaultScrollAnchor(.center, for: .alignment)
+                } else if !keyboardVisible || offline {
+                    VStack(spacing: 12) { signInActions }
+                }
             }
         }
         // Keep the same web view mounted behind the dialer, but don't respond to

@@ -8,6 +8,19 @@ final class CaptureTests: XCTestCase {
         app.launch()
     }
 
+    private func sendToBackground(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        #if targetEnvironment(simulator)
+        // On the open Duo simulator, pressing Home can leave the editor in
+        // the foreground. Exercise the same lifecycle by switching apps.
+        if app.state == .runningForeground && !app.wait(for: .runningBackground, timeout: 2)
+            && app.state == .runningForeground {
+            XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
+        }
+        #endif
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+    }
+
     func testOfflineDemoRequiresNoAccountOrGlasses() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -385,7 +398,9 @@ final class CaptureTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["연결 진단"].waitForExistence(timeout: 8))
         snapshot(app, "CameraDiagnostics")
         let row = app.staticTexts["Wi-Fi Aware 선택 · 페어링 완료"]
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        // On Duo the sheet may occupy only the trailing side of the window.
+        let diagnostics = app.collectionViews.firstMatch
+        for _ in 0..<4 where !row.isHittable { diagnostics.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.isHittable)
         snapshot(app, "CameraHistory")
     }
@@ -1171,8 +1186,7 @@ extension CaptureTests {
         XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 8))
         input.typeText("42")
         XCTAssertEqual(input.value as? String, "42")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        sendToBackground(app)
         app.activate()
         XCTAssertTrue(input.wait(for: \.isHittable, toEqual: true, timeout: 10))
         XCTAssertEqual(input.value as? String, "42")
@@ -1193,8 +1207,7 @@ extension CaptureTests {
         XCTAssertLessThanOrEqual(input.frame.maxY, fetch.frame.minY)
         snapshot(app, "LoginReturn")
         // Switching without editing must not reopen the keyboard or reload the page.
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        sendToBackground(app)
         app.activate()
         XCTAssertTrue(fetch.wait(for: \.isHittable, toEqual: true, timeout: 8))
         XCTAssertFalse(keyboard.exists || close.exists)
@@ -1235,6 +1248,45 @@ extension CaptureTests {
 }
 
 extension CaptureTests {
+    func testWidePhotoQuestionOffline() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-mockDialer", "-previewPhotoQuestion", "-lightUI"]
+        launch(app)
+        // Open Duo in its wide pose before running. XCUIDevice orientation
+        // requests alone cannot change the simulator's physical fold pose.
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15))
+        let voice = app.buttons["dotVoice"]
+        XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        try XCTSkipIf(window.frame.width < 760 || window.frame.width <= window.frame.height, "Requires a wide window")
+        snapshot(app, "WideHome")
+        voice.tap()
+        let preview = app.buttons["photoPreview"]
+        let end = app.buttons["통화 종료"]
+        let question = app.descendants(matching: .any).matching(identifier: "photoQuestion").firstMatch
+        XCTAssertTrue(preview.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertTrue(end.isHittable)
+        XCTAssertLessThan(end.frame.maxX, window.frame.midX)
+        XCTAssertGreaterThan(preview.frame.midX, window.frame.midX)
+        snapshot(app, "WideReview")
+        preview.tap()
+        XCTAssertEqual(preview.label, "사진 축소")
+        XCTAssertTrue(end.isHittable)
+        preview.tap()
+        if !question.isHittable { app.scrollViews["callActivity"].swipeUp(velocity: .slow) }
+        question.tap()
+        question.typeText("42")
+        app.buttons["질문 편집 완료"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 8))
+        XCTAssertTrue((question.value as? String)?.contains("42") == true)
+        XCTAssertTrue(end.isHittable)
+        XCTAssertLessThan(end.frame.maxX, app.scrollViews["callActivity"].frame.minX)
+        XCTAssertEqual(app.buttons.matching(identifier: "한 장 보내기").count, 1)
+        XCTAssertEqual(app.buttons.matching(identifier: "통화 종료").count, 1)
+        end.tap()
+    }
+
     func testDiscardPhotoQuestionOffline() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -1246,7 +1298,7 @@ extension CaptureTests {
         let discard = app.buttons["버리기"]
         let send = app.buttons["한 장 보내기"]
         XCTAssertTrue(discard.waitForExistence(timeout: 12))
-        if !discard.isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
+        if !discard.isHittable { app.scrollViews["callActivity"].swipeUp(velocity: .slow) }
         XCTAssertTrue(send.isHittable)
         XCTAssertLessThanOrEqual(discard.frame.maxX, send.frame.minX)
         snapshot(app, "ReviewLight")
@@ -1257,7 +1309,7 @@ extension CaptureTests {
         XCTAssertFalse(app.buttons["통화 연결 진단"].exists)
         let details = app.buttons["voiceMetrics"]
         XCTAssertTrue(details.isHittable)
-        XCTAssertLessThanOrEqual(details.frame.maxY, app.scrollViews.firstMatch.frame.minY)
+        XCTAssertLessThanOrEqual(details.frame.maxY, app.scrollViews["callActivity"].frame.minY)
         snapshot(app, "CallControls")
         XCTAssertTrue(app.buttons["통화 종료"].isHittable)
         app.buttons["통화 종료"].tap()
@@ -1272,15 +1324,14 @@ extension CaptureTests {
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
-        let scroll = app.scrollViews.firstMatch
+        let scroll = app.scrollViews["callActivity"]
         let question = app.descendants(matching: .any).matching(identifier: "photoQuestion").firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 15))
         for _ in 0..<6 where !question.isHittable { scroll.swipeUp(velocity: .slow) }
         question.tap()
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        sendToBackground(app)
         app.activate()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 8))
         XCTAssertFalse(question.exists)
@@ -1291,7 +1342,11 @@ extension CaptureTests {
         let end = app.buttons["통화 종료"]
         XCTAssertTrue(end.isHittable)
         XCTAssertGreaterThanOrEqual(notice.frame.minY, scroll.frame.minY - 1)
-        XCTAssertLessThanOrEqual(notice.frame.maxY, end.frame.minY)
+        if notice.frame.minX >= end.frame.maxX {
+            XCTAssertLessThanOrEqual(notice.frame.maxY, scroll.frame.maxY + 1)
+        } else {
+            XCTAssertLessThanOrEqual(notice.frame.maxY, end.frame.minY)
+        }
         snapshot(app, "ReviewCancelled")
         let capture = app.buttons["한 장 촬영"]
         for _ in 0..<5 where !capture.isHittable { scroll.swipeUp(velocity: .slow) }
@@ -1311,7 +1366,7 @@ extension CaptureTests {
         let voice = app.buttons["dotVoice"]
         XCTAssertTrue(voice.wait(for: \.isHittable, toEqual: true, timeout: 25))
         voice.tap()
-        let scroll = app.scrollViews.firstMatch
+        let scroll = app.scrollViews["callActivity"]
         let question = app.descendants(matching: .any).matching(identifier: "photoQuestion").firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 15))
         let end = app.buttons["통화 종료"]
@@ -1324,6 +1379,11 @@ extension CaptureTests {
             }
             XCTAssertTrue(element.isHittable)
         }
+        func checkVisible(_ element: XCUIElement) {
+            XCTAssertTrue(element.isHittable)
+            let bottom = element.frame.minX >= end.frame.maxX ? scroll.frame.maxY : end.frame.minY
+            XCTAssertLessThanOrEqual(element.frame.maxY, bottom + 1)
+        }
         snapshot(app, "ReviewStart")
         reveal(question)
         question.tap()
@@ -1334,7 +1394,7 @@ extension CaptureTests {
         snapshot(app, "ReviewKeyboard")
         XCTAssertTrue(end.isHittable && mic.isHittable)
         XCTAssertLessThanOrEqual(end.frame.maxY, keyboard.frame.minY + 1)
-        XCTAssertLessThanOrEqual(question.frame.maxY, end.frame.minY + 1)
+        checkVisible(question)
         XCTAssertGreaterThanOrEqual(question.frame.minY, scroll.frame.minY - 1)
         done.tap()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10))
@@ -1342,14 +1402,14 @@ extension CaptureTests {
         snapshot(app, "ReviewActions")
         XCTAssertGreaterThanOrEqual(send.frame.height, 44)
         XCTAssertGreaterThanOrEqual(send.frame.minY, discard.frame.maxY)
-        XCTAssertLessThanOrEqual(send.frame.maxY, end.frame.minY + 1)
+        checkVisible(send)
         XCTAssertTrue(end.isHittable)
         send.tap()
         let receipt = app.staticTexts["메시지 접수 · 사진 첨부 확인"]
         XCTAssertTrue(receipt.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["모의 전송을 확인했어요."].waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(receipt.frame.minY, scroll.frame.minY - 1)
-        XCTAssertLessThanOrEqual(receipt.frame.maxY, end.frame.minY)
+        checkVisible(receipt)
         XCTAssertFalse(send.exists)
         snapshot(app, "ReviewReceipt")
         end.tap()
@@ -1404,7 +1464,7 @@ extension CaptureTests {
 
         open(["-mockDialer", "-previewPhotoQuestion"])
         XCTAssertTrue(app.buttons[discard].waitForExistence(timeout: 15))
-        if !app.buttons[discard].isHittable { app.scrollViews.firstMatch.swipeUp(velocity: .slow) }
+        if !app.buttons[discard].isHittable { app.scrollViews["callActivity"].swipeUp(velocity: .slow) }
         XCTAssertTrue(app.buttons[send].isHittable)
         XCTAssertTrue(app.buttons[end].isHittable)
         snapshot(app, language + "-review")
