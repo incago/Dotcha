@@ -30,6 +30,7 @@ import XCTest
 
 @MainActor private final class TestPhone: PhoneSession {
     var releasingAudio = false
+    var audioInterrupted = false
     var onEnd: ((String?) -> Void)?
     var onMute: ((Bool) -> Void)?
     var startFailure = false
@@ -899,13 +900,31 @@ extension VoiceTests {
         try await waitUntil { !call.busy }
     }
 
+    func testInterruptedAudioDoesNotExportRawErrorOrRetainPreviousCall() async throws {
+        let call = remoteModel()
+        call.start(dot, on: signal)
+        try await waitUntil { call.phase == .live }
+        phone.audioInterrupted = true
+        phone.onEnd?("Private error with account example@example.com")
+        try await waitUntil { !call.busy }
+        let log = call.visual.metrics.diagnostics
+        XCTAssertTrue(log.report.contains(tr("통화 오디오 중단")))
+        XCTAssertFalse(log.report.contains("example@example.com"))
+        call.clearHistory()
+        XCTAssertTrue(log.entries.isEmpty)
+    }
+
     func testRemoteRouteLossRevokesGrantAndClosesMic() async throws {
         let call = remoteModel()
         let grant = try reservation()
         call.start(dot, on: signal, bluetoothName: "Glasses", remoteGrant: grant)
         try await waitUntil { call.autoStarted }
         route = CallAudioRoute(input: "Other", output: "Other", bluetooth: true, ports: ["hfp2"])
-        call.updateRoute()
+        call.updateRoute(notified: true)
+        let log = call.visual.metrics.diagnostics
+        XCTAssertEqual(log.entries.filter { if case .routeChanged = $0.event { true } else { false } }.count, 1)
+        XCTAssertFalse(log.report.contains("hfp2"))
+        XCTAssertFalse(log.report.contains("Other"))
         XCTAssertTrue(grant.revoked)
         XCTAssertNil(listener.callback)
         XCTAssertFalse(peer.active)

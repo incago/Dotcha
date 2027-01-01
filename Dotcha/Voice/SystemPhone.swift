@@ -10,6 +10,7 @@ import CallKit
     func requestMute(_ value: Bool)
     func finish(failed: Bool)
     var releasingAudio: Bool { get }
+    var audioInterrupted: Bool { get }
 }
 
 // Each outgoing call owns one provider and UUID. Late callbacks never cross attempts.
@@ -22,6 +23,7 @@ import CallKit
     private var activated: AVAudioSession?
     private var ended = false
     private var systemEnded = false
+    private(set) var audioInterrupted = false
     private var invalidated = false
     var releasingAudio: Bool { ended && !invalidated && (activated != nil || !systemEnded) }
     private var startError: VoiceFailure?
@@ -164,7 +166,10 @@ import CallKit
             activated = nil
             RTCAudioSession.sharedInstance().audioSessionDidDeactivate(active)
         }
-        if !ended { onEnd?(tr("시스템에서 통화 오디오를 중단했습니다.")) }
+        if !ended {
+            audioInterrupted = true
+            onEnd?(tr("시스템에서 통화 오디오를 중단했습니다."))
+        }
         else if systemEnded { invalidate() }
     }
 

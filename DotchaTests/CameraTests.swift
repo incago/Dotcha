@@ -3,6 +3,21 @@ import XCTest
 
 @MainActor
 final class CameraTests: XCTestCase {
+    func testShutterDiagnosticsSeparateBatteryAndHeatAndStopAtDisable() {
+        let log = CallDiagnostics()
+        log.begin()
+        let shutter = GlassesShutter()
+        shutter.enable(onPress: { XCTFail("No photo expected") }, resume: {},
+                       observe: { log.record($0) }, onStatus: { _ in })
+        shutter.sessionFailed(.batteryCritical)
+        shutter.sessionFailed(.thermalEmergency)
+        shutter.disable(session: nil)
+        shutter.sessionFailed(.dwaUnavailable)
+        XCTAssertEqual(log.entries.suffix(2).map { $0.event.label },
+                       [tr("Meta SDK · 배터리 부족 신호"), tr("Meta SDK · 온도 경고")])
+        XCTAssertEqual(log.counts.shortPresses, 0)
+    }
+
     func testMetaChannelAcceptsOnlyConfiguredUniversalLink() throws {
         let endpoint = "https://beta.example.org/wearables"
         let url = try XCTUnwrap(URL(string: endpoint + "?code=abc&state=123"))
@@ -553,6 +568,23 @@ extension CameraTests {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertTrue(room.uploads.isEmpty)
         XCTAssertTrue(visual.metrics.photos.isEmpty)
+        let log = visual.metrics.diagnostics
+        XCTAssertEqual(log.counts.shortPresses, 0)
+        // Pause the speech listener's restart to exercise the real button gate.
+        listener.delayStart = true
+        listener.callback?(.success(""))
+        XCTAssertFalse(visual.armed)
+        input.capture(pressType: .shortPress)
+        for _ in 0..<40 {
+            if log.counts.shortPresses > 0 && listener.ready != nil { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(log.counts.skipped[.preparing], 1)
+        XCTAssertTrue(visual.metrics.photos.isEmpty)
+        XCTAssertTrue(room.uploads.isEmpty)
+        listener.delayStart = false
+        try XCTUnwrap(listener.ready)()
+        XCTAssertTrue(visual.armed)
         let session = model.generation
         for count in 1...2 {
             let late = try XCTUnwrap(listener.callback)
@@ -575,6 +607,11 @@ extension CameraTests {
             XCTAssertEqual(room.primed, room.uploads)
             XCTAssertTrue(visual.recognitionEvents.contains { $0.stage == .shutter })
         }
+        XCTAssertEqual(log.counts.requests, 2)
+        XCTAssertEqual(log.counts.received, 2)
+        XCTAssertEqual(log.counts.accepted, 2)
+        XCTAssertFalse(log.report.contains("workspace"))
+        XCTAssertFalse(log.report.contains(tr("사진에서 보이는 내용을 한국어로 짧게 설명해 줘.")))
         // A pause after two photos must only restore the button. Discard any press
         // during the interruption, even when the phone remains in the background.
         model.checkHeldStream(.paused)
@@ -589,6 +626,8 @@ extension CameraTests {
         XCTAssertEqual(model.shutter.status, .ready)
         XCTAssertTrue(visual.shutterReady)
         XCTAssertNotEqual(model.generation, session)
+        XCTAssertTrue(log.entries.contains { if case .retry = $0.event { true } else { false } })
+        XCTAssertEqual(log.counts.requests, 2)
         XCTAssertEqual(model.phase, .buttonStandby)
         XCTAssertNil(model.camera)
         XCTAssertEqual(visual.metrics.photos.count, 2)

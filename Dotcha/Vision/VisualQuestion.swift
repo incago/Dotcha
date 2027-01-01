@@ -64,6 +64,10 @@ extension VisualTransport {
     private(set) var recognitionEvents: [RecognitionEvent] = []
 
     private func note(_ stage: RecognitionEvent.Stage) {
+        switch stage {
+        case .capture, .shutter, .received, .sent, .shutterIgnored: break // Detailed stages recorded separately.
+        default: metrics.diagnostics.record(.recognition(stage))
+        }
         recognitionEvents.insert(RecognitionEvent(stage: stage), at: 0)
         if recognitionEvents.count > 6 { recognitionEvents.removeLast() }
     }
@@ -95,6 +99,7 @@ extension VisualTransport {
     private(set) var handsFree = false {
         didSet {
             guard oldValue != handsFree else { return }
+            metrics.diagnostics.record(.handsFree(handsFree))
             if handsFree { metrics.change(to: .handsFree) }
             else if metrics.mode == .handsFree { metrics.change(to: .voice) }
         }
@@ -175,12 +180,27 @@ extension VisualTransport {
         self.continuous = continuous
         self.sounds = sounds
         self.requestLimit = requestLimit
-        metrics.shutterSettingChanged = { [weak self] in self?.syncShutter() }
+        metrics.shutterSettingChanged = { [weak self] in
+            guard let self else { return }
+            if handsFree && !metrics.sendWithShutter { metrics.diagnostics.record(.disabled) }
+            syncShutter()
+        }
     }
 
-    func begin(_ dot: PersonalDot, on service: any VisualTransport, remoteGrant: RemoteHandsFree? = nil) {
-        end()
+    func clearDiagnostics() {
         recognitionEvents.removeAll()
+        metrics.diagnostics.clear()
+    }
+
+    func prepareCall() {
+        recognitionEvents.removeAll()
+        metrics.diagnostics.begin()
+    }
+
+    func begin(_ dot: PersonalDot, on service: any VisualTransport, remoteGrant: RemoteHandsFree? = nil,
+               continuingCall: Bool = false) {
+        end()
+        if !continuingCall { prepareCall() }
         self.remoteGrant = remoteGrant
         destination = dot
         transport = service
@@ -325,6 +345,7 @@ extension VisualTransport {
         previewOwner = UUID()
         metrics.camera = camera
         handsFree = true
+        if !metrics.sendWithShutter { metrics.diagnostics.record(.disabled) }
         automatic = grant
         self.camera = camera
         arm(announceReady: true, initialStart: true)
@@ -364,13 +385,17 @@ extension VisualTransport {
             }, resume: { [weak self] in
                 guard let self, self.previewOwner == owner else { return }
                 self.syncShutter()
+            }, observe: { [weak self] event in
+                guard let self, self.previewOwner == owner else { return }
+                self.metrics.diagnostics.record(event)
             }, onStatus: { [weak self] status in
                 guard let self, self.previewOwner == owner else { return }
                 switch status {
                 case .paused: self.note(.shutterPaused)
                 case .unavailable: self.note(.shutterLost)
                 case .ready: self.note(.shutterReady)
-                case .off, .connecting: break
+                case .connecting: self.metrics.diagnostics.record(.connecting)
+                case .off: break
                 }
             })
         }
@@ -384,6 +409,7 @@ extension VisualTransport {
         guard handsFree, armed, phase == .ready, metrics.sendWithShutter, validCamera,
               let camera, camera.glassesLinked == true, !camera.backgrounded,
               camera.shutter.status == .paused || camera.shutter.status == .unavailable else { return }
+        metrics.diagnostics.record(.manualRetry)
         camera.stopListeningForShutter()
         camera.releasePreview()
         syncShutter()
@@ -400,8 +426,15 @@ extension VisualTransport {
 
     private func pressedShutter(_ owner: UUID) {
         guard owner == previewOwner, handsFree, metrics.sendWithShutter else { return }
-        guard armed, phase == .ready else { note(.shutterIgnored); return }
-        guard shutterReady, let camera else { return }
+        guard armed, phase == .ready else {
+            metrics.diagnostics.record(.ignored(phase == .ready ? .preparing : .busy))
+            note(.shutterIgnored)
+            return
+        }
+        guard shutterReady, let camera else {
+            metrics.diagnostics.record(.ignored(.connection))
+            return
+        }
         camera.shutter.acceptedPress()
         // A single press consents to one photo and a fixed prompt only.
         // Never append ambient speech or a pending voice confirmation.

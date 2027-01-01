@@ -25,6 +25,7 @@
 		372A1E4B496576A4B4180880 /* MWDATMockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 5C31D0342C5BC2EF582AB031 /* MWDATMockDevice */; };
 		3D875682D90EF04FE8F229E3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B19957257E1FB641A86B1961 /* Foundation.framework */; };
 		4F3151A733393B8F9D74BA6E /* SessionMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F4064177F839EFA7BA1F81 /* SessionMetrics.swift */; };
+		099AD1617FCB4BB3811A960C /* CallDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38C04036FBB04C32BB03C43E /* CallDiagnostics.swift */; };
 		56BE894FC780076277BD6F3C /* ColorBars.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = C0F91E0D9A09BAF1557F485A /* ColorBars.mp4 */; };
 		60959B84D68BC515ED07FFDD /* DotchaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDFF1EA62F0ABBA02CC8903 /* DotchaApp.swift */; };
 		63BCE180E53B165552CB70DE /* GlassesRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C381F7F01DE21A9CEC0698EE /* GlassesRemote.swift */; };
@@ -90,6 +91,7 @@
 		19A2799401EEB00FEEA5CB7C /* SoftAP.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = SoftAP.plist; sourceTree = "<group>"; };
 		208609E04EA5F7247C83C012 /* VisualQuestion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisualQuestion.swift; sourceTree = "<group>"; };
 		24F4064177F839EFA7BA1F81 /* SessionMetrics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionMetrics.swift; sourceTree = "<group>"; };
+		38C04036FBB04C32BB03C43E /* CallDiagnostics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CallDiagnostics.swift; sourceTree = "<group>"; };
 		2BE0C9030A5B668201709EE8 /* MetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MetricsTests.swift; sourceTree = "<group>"; };
 		3781561AF7BE0C599F6EC0BB /* RemoteReady.wav */ = {isa = PBXFileReference; includeInIndex = 1; path = RemoteReady.wav; sourceTree = "<group>"; };
 		3A1B825F858C751E6AC0DF9D /* CameraView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
@@ -275,6 +277,7 @@
 				C327E40FBC609FD50C26D742 /* StandbyRecoveryController.swift */,
 				3781561AF7BE0C599F6EC0BB /* RemoteReady.wav */,
 				24F4064177F839EFA7BA1F81 /* SessionMetrics.swift */,
+				38C04036FBB04C32BB03C43E /* CallDiagnostics.swift */,
 				83BD91138E790EE39F40B0EA /* MetricsView.swift */,
 				59C023C69139E094118A9179 /* Preferences.swift */,
 			);
@@ -506,6 +509,7 @@
 				904DFDD4293BCB7C84A28693 /* HandsFree.swift in Sources */,
 				FD04D981BBFF4C81B21F4951 /* GlassesShutter.swift in Sources */,
 				4F3151A733393B8F9D74BA6E /* SessionMetrics.swift in Sources */,
+				099AD1617FCB4BB3811A960C /* CallDiagnostics.swift in Sources */,
 				BEBDE25419DFE9A7A786F25A /* MetricsView.swift in Sources */,
 				00CB980BE5D39276F052C44B /* Preferences.swift in Sources */,
 				9D1CA81B297A4E2B880A78D3 /* LicenseView.swift in Sources */,
@@ -646,7 +650,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -669,7 +673,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -691,7 +695,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -715,7 +719,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/SoftAP.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/SoftAP.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -739,7 +743,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -760,7 +764,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -843,7 +847,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;
@@ -867,7 +871,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/Aware.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Aware.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -890,7 +894,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 59;
+				CURRENT_PROJECT_VERSION = 60;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				MARKETING_VERSION = 0.11.0;

@@ -294,7 +294,10 @@ struct VoiceSessionEvents: ViewModifier {
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
-                if call.busy { call.end(tr("다른 앱이 오디오를 사용해 통화를 종료했습니다.")) }
+                if call.busy {
+                    call.visual.metrics.diagnostics.record(.interrupted)
+                    call.end(tr("다른 앱이 오디오를 사용해 통화를 종료했습니다."))
+                }
                 else if remote.unlimitedStandby { remote.validateRoute() }
                 else { remote.suspendStandby() }
             } else {
@@ -303,9 +306,10 @@ struct VoiceSessionEvents: ViewModifier {
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
             if call.phase == .live && note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                call.visual.metrics.diagnostics.record(.disconnected)
                 call.end(tr("오디오 기기 연결이 끊겨 통화를 종료했습니다."))
             } else if call.phase == .live {
-                call.updateRoute()
+                call.updateRoute(notified: true)
             }
         }
     }
@@ -441,7 +445,7 @@ struct VoiceView: View {
                     Button { sheet = .metrics } label: { ToolbarIcon(symbol: "ellipsis") }
                         .accessibilityIdentifier("voiceMetrics")
                         .accessibilityLabel(tr("속도와 배터리"))
-                        .accessibilityHint(tr("통화 연결과 음성 명령 진단 보기"))
+                        .accessibilityHint(tr("통화 연결과 음성·버튼 진단 보기"))
                         .disabled(call.reconnecting)
                 } else if !call.busy {
                     Menu {

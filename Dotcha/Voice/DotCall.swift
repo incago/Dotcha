@@ -211,6 +211,7 @@ struct IncomingAudioDetector {
                afterCall: (@MainActor () async -> Void)? = nil) {
         guard !busy else { return }
         attempt = UUID()
+        visual.prepareCall()
         requiredBluetooth = bluetoothName
         grant = remoteGrant
         if let remoteGrant, remoteGrant.target != SavedDot(dot) { remoteGrant.revoke() }
@@ -285,6 +286,7 @@ struct IncomingAudioDetector {
         media?.close()
         media = nil
         visual.end()
+        visual.metrics.diagnostics.end()
         phone?.finish(failed: reason != nil)
         since = nil
         route = ""
@@ -325,13 +327,18 @@ struct IncomingAudioDetector {
 
     private static var routeChangeMessage: String { tr("Bluetooth 연결이 바뀌어 통화를 종료했어요.") }
 
-    func updateRoute() {
+    func updateRoute(notified: Bool = false) {
         guard phase == .live else { return }
         let current = currentRoute()
         let input = current.input, output = current.output, ports = current.ports
+        if route.isEmpty || bluetooth != current.bluetooth {
+            visual.metrics.diagnostics.record(.audio(bluetooth: current.bluetooth))
+        }
         if bluetooth != current.bluetooth { bluetooth = current.bluetooth }
         let missingRequestedDevice = requiredBluetooth.map { !bluetooth || output != $0 || input != $0 } ?? false
-        if missingRequestedDevice || (hfpRoute != nil && hfpRoute != ports) {
+        let changed = missingRequestedDevice || (hfpRoute != nil && hfpRoute != ports)
+        if notified || changed { visual.metrics.diagnostics.record(.routeChanged) }
+        if changed {
             end(Self.routeChangeMessage)
             return
         }
@@ -354,7 +361,11 @@ struct IncomingAudioDetector {
         visual.pauseForRecovery()
     }
 
-    func clearHistory() { if !busy { recent = [] } }
+    func clearHistory() {
+        guard !busy else { return }
+        recent = []
+        visual.clearDiagnostics()
+    }
 
     private func check() throws {
         if phase == .ending { throw CancellationError() }
@@ -402,6 +413,7 @@ struct IncomingAudioDetector {
             let token = attempt
             phone.onEnd = { [weak self] reason in
                 guard let self, attempt == token, busy, phase != .ending else { return }
+                visual.metrics.diagnostics.record(self.phone?.audioInterrupted == true ? .interrupted : .systemEnd)
                 lastControl = tr("시스템 통화 종료")
                 end(reason)
             }
@@ -410,6 +422,7 @@ struct IncomingAudioDetector {
                 // A delayed unmute must not override a newer local request to mute.
                 if pendingMute == true && !value { return }
                 pendingMute = nil
+                visual.metrics.diagnostics.record(.muted(value))
                 applyMute(value)
                 lastControl = value ? tr("음소거") : tr("음소거 해제")
             }
@@ -464,8 +477,9 @@ struct IncomingAudioDetector {
             }
             peer.startAudio(muted: muted)
             if let service = signal as? any VisualTransport {
-                visual.begin(dot, on: service, remoteGrant: grant)
+                visual.begin(dot, on: service, remoteGrant: grant, continuingCall: true)
             }
+            visual.metrics.diagnostics.record(.connected)
             phone.connected()
             if backgrounded { continuedInBackground = true }
             finishBackgroundTask()
@@ -645,6 +659,19 @@ extension DotCall {
         ]
         let metrics = visual.metrics
         let now = ContinuousClock.now
+        if ProcessInfo.processInfo.arguments.contains("-mockDiagnostics") {
+            let log = metrics.diagnostics
+            log.begin()
+            log.record(.connected)
+            log.record(.handsFree(true))
+            log.record(.request(button: true))
+            log.record(.received)
+            log.record(.uploading)
+            log.record(.ignored(.busy))
+            log.record(.uploaded)
+            log.record(.result(.attached))
+            log.end()
+        }
         metrics.change(to: .standby, at: now - .seconds(10952), reading: .init(
             phone: .init(82, charging: false), glasses: nil, device: nil))
         metrics.change(to: .voice, at: now - .seconds(7352), reading: .init(

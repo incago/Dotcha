@@ -4,6 +4,8 @@ import MWDATCore
 
 // Measurements belong to one selected Dot. No image, transcript, account or call identifiers.
 @MainActor @Observable final class SessionMetrics {
+    let diagnostics = CallDiagnostics()
+
     enum Size: String, CaseIterable {
         case standard = "기본", compact = "절약"
         var pixels: Int { self == .standard ? 1600 : 1280 }
@@ -89,6 +91,7 @@ import MWDATCore
         finishPhoto()
         awaitingOutput = false
         let mode: CaptureMode = quickCapture ? .preview : .full
+        diagnostics.record(.request(button: fromShutter))
         photos.insert(Photo(time: .now, captureMode: mode, size: size, background: background,
                             start: start, fromShutter: fromShutter), at: 0)
         if photos.count > 50 { photos.removeLast() }
@@ -127,6 +130,7 @@ import MWDATCore
     func received(_ seconds: Double, shutterToPhone: Double? = nil,
                   reusedConnection: Bool = false, usedPrewarm: Bool = false, hold: PreviewHold? = nil) {
         guard photos.first?.result == .running else { return }
+        if photos[0].arrival == nil { diagnostics.record(.received) }
         photos[0].reusedConnection = reusedConnection
         photos[0].usedPrewarm = usedPrewarm
         photos[0].hold = hold
@@ -141,10 +145,12 @@ import MWDATCore
     }
     func beginUpload(after seconds: Double) {
         guard photos.first?.result == .running else { return }
+        diagnostics.record(.uploading)
         photos[0].uploadStarted = seconds
     }
     func uploaded(_ seconds: Double, timing: WebTiming? = nil) {
         guard photos.first?.result == .running else { return }
+        diagnostics.record(.uploaded)
         photos[0].uploaded = seconds
         photos[0].upload = timing
     }
@@ -153,6 +159,7 @@ import MWDATCore
         photos[0].accepted = seconds
         photos[0].post = timing
         photos[0].result = confirmed ? .attached : .accepted
+        diagnostics.record(.result(photos[0].result))
         awaitingOutput = true
     }
     func finishPhoto(failed: Bool = false) {
@@ -161,6 +168,7 @@ import MWDATCore
         // alone cannot say whether the server accepted it.
         if failed { photos[0].result = .failed }
         else { photos[0].result = photos[0].uploaded == nil ? .stopped : .unconfirmed }
+        diagnostics.record(.result(photos[0].result))
     }
     var pendingAudio: UUID? {
         guard awaitingOutput, let row = photos.first, let accepted = row.accepted,
@@ -286,6 +294,7 @@ import MWDATCore
 
     func clear() {
         guard mode == nil else { return }
+        diagnostics.clear()
         photos.removeAll()
         segments.removeAll()
         awaitingOutput = false

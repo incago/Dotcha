@@ -225,6 +225,7 @@ extension CameraModel {
                 sessionTasks.append(Task {
                     for await error in errors {
                         guard generation == token else { return }
+                        shutter.sessionFailed(error)
                         fail(Self.sessionMessage(error))
                     }
                 })
@@ -252,7 +253,10 @@ extension CameraModel {
             } catch {
                 guard generation == token else { return }
                 if let e = error as? VoiceFailure { fail(e.message) }
-                else if let e = error as? DeviceSessionError { fail(Self.sessionMessage(e)) }
+                else if let e = error as? DeviceSessionError {
+                    shutter.sessionFailed(e)
+                    fail(Self.sessionMessage(e))
+                }
                 else { fail(tr("안경 연결과 Meta AI 카메라 권한을 확인하세요. %@", error.localizedDescription)) }
             }
         })

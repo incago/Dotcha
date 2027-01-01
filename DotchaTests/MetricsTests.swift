@@ -162,3 +162,63 @@ import XCTest
         XCTAssertFalse(VoicePeer.startsOutput(Data()))
     }
 }
+
+extension MetricsTests {
+    func testCallReportCountsButtonRequestsOnlyAndKeepsInterleavedEventsSeparate() {
+        let metrics = SessionMetrics()
+        let log = metrics.diagnostics
+        log.begin()
+        metrics.startPhoto(at: .now, background: true, fromShutter: true)
+        metrics.received(1)
+        log.record(.ignored(.busy))
+        metrics.beginUpload(after: 1.1)
+        metrics.uploaded(2)
+        metrics.accepted(3, confirmed: true)
+        metrics.startPhoto(at: .now, background: false)
+        metrics.received(1)
+        metrics.accepted(2, confirmed: false)
+        log.record(.ignored(.preparing))
+        log.record(.doublePress)
+        metrics.startPhoto(at: .now, background: false, fromShutter: true)
+        metrics.uploaded(2)
+        metrics.finishPhoto()
+        XCTAssertEqual(log.counts.shortPresses, 4)
+        XCTAssertEqual(log.counts.requests, 2)
+        XCTAssertEqual(log.counts.received, 1)
+        XCTAssertEqual(log.counts.accepted, 1)
+        XCTAssertEqual(log.entries.compactMap(\.request), [1,1,1,1,1,2,2,2,3,3,3])
+        XCTAssertTrue(log.report.contains("#3  " + tr("접수 미확인")))
+        XCTAssertTrue(log.report.contains("#1  " + tr("첨부 확인")))
+        log.end()
+        let snapshot = log.report
+        log.record(.ignored(.duplicate))
+        XCTAssertEqual(log.report, snapshot)
+        log.begin()
+        XCTAssertEqual(log.counts.shortPresses, 0)
+        XCTAssertEqual(log.entries.count, 1)
+        metrics.clear()
+        XCTAssertTrue(log.entries.isEmpty)
+    }
+
+    func testDiagnosticCapacityDoesNotResetCountsAndReportTracksLanguage() {
+        let log = CallDiagnostics()
+        log.begin()
+        log.record(.ignored(.connection))
+        for _ in 0...CallDiagnostics.capacity { log.record(.routeChanged) }
+        XCTAssertEqual(log.entries.count, CallDiagnostics.capacity)
+        XCTAssertEqual(log.counts.shortPresses, 1)
+        XCTAssertEqual(log.entries.first?.id, 4)
+        let original = AppLanguage.shared.selection
+        defer { AppLanguage.shared.select(original) }
+        var translations = Set<String>()
+        for language in CommandLanguage.allCases {
+            AppLanguage.shared.select(language)
+            translations.insert(log.summary[0])
+            XCTAssertTrue(log.report.contains(tr("최근 %@단계만 표시합니다.", CallDiagnostics.capacity)))
+            for reason in CallDiagnostics.Rejection.allCases {
+                if language != .korean { XCTAssertNotEqual(tr(reason.rawValue), reason.rawValue) }
+            }
+        }
+        XCTAssertEqual(translations.count, 5)
+    }
+}

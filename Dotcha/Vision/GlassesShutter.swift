@@ -38,11 +38,14 @@ import MWDATInputs
     @ObservationIgnored private var tokens: [any AnyListenerToken] = []
     @ObservationIgnored private var subscription = UUID()
     @ObservationIgnored private var previousTimestamp: Int64?
+    @ObservationIgnored private var observe: ((CallDiagnostics.Event) -> Void)?
     @ObservationIgnored private var onPress: (() -> Void)?
     @ObservationIgnored var resume: (() -> Void)?
 
     func enable(onPress: @escaping () -> Void, resume: @escaping () -> Void,
+                observe: @escaping (CallDiagnostics.Event) -> Void,
                 onStatus: @escaping (Status) -> Void) {
+        self.observe = observe
         self.onPress = onPress
         self.resume = resume
         self.onStatus = onStatus
@@ -55,6 +58,7 @@ import MWDATInputs
         canRecover = false
         recovering = false
         retryDue = false
+        observe = nil
         onStatus = nil
         status = .off
         onPress = nil
@@ -78,6 +82,16 @@ import MWDATInputs
         if status == .ready { status = .connecting }
     }
 
+    // Only record categories reported by DAT while this button listener is enabled.
+    func sessionFailed(_ error: DeviceSessionError) {
+        switch error {
+        case .batteryCritical: observe?(.lowBattery)
+        case .thermalCritical, .thermalEmergency: observe?(.temperature)
+        case .dwaUnavailable, .noEligibleDevice, .deviceNotWorn: observe?(.deviceUnavailable)
+        default: observe?(.sessionError)
+        }
+    }
+
     func interrupted(paused: Bool = false) {
         guard status != .off, status != .paused else { return }
         status = paused ? .paused : .unavailable
@@ -97,6 +111,7 @@ import MWDATInputs
     func resumeAfterPause() {
         guard status == .paused, retryDue, inputs == nil else { return }
         retryDue = false
+        observe?(.retry)
         recovering = true
         status = .connecting
     }
@@ -128,11 +143,22 @@ import MWDATInputs
         listening = Task { [weak self] in
             for await event in input.events {
                 guard !Task.isCancelled, let self, subscription == id else { return }
-                guard case .capture(.shortPress, source: .captureButton, timestampMs: let timestamp) = event,
-                      input.state == .active, status == .ready, session.state == .started else { continue }
+                guard case .capture(let press, source: .captureButton, timestampMs: let timestamp) = event else { continue }
+                switch press {
+                case .hold: observe?(.hold); continue
+                case .doublePress: observe?(.doublePress); continue
+                case .shortPress: break
+                }
+                guard input.state == .active, status == .ready, session.state == .started else {
+                    observe?(.ignored(.inactive))
+                    continue
+                }
                 // Drain presses while busy too. An old press must never become
                 // an instruction to send another photo later.
-                guard previousTimestamp != timestamp || timestamp == 0 else { continue }
+                guard previousTimestamp != timestamp || timestamp == 0 else {
+                    observe?(.ignored(.duplicate))
+                    continue
+                }
                 previousTimestamp = timestamp
                 onPress?()
             }

@@ -576,6 +576,26 @@ extension CaptureTests {
         else if originalPrepare == "1" { prepare.switches.firstMatch.tap() }
     }
 
+    func testDiagnosticReportPreview() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-mockDialer", "-mockCallHistory", "-mockDiagnostics", "-darkUI"]
+        app.launchEnvironment["DOTCHA_RELAUNCH_TEST"] = UUID().uuidString
+        launch(app)
+        for id in ["dotVoice", "voiceMetrics", "diagnosticReport"] {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 15), id)
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+        }
+        let preview = app.staticTexts["diagnosticPreview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertTrue(preview.label.contains("짧은 누름 수신 2회 · 촬영 요청 1건"))
+        XCTAssertTrue(preview.label.contains("사진 수신 1건 · 메시지 접수 1건"))
+        XCTAssertTrue(app.buttons["shareDiagnosticReport"].isHittable)
+        snapshot(app, "DiagnosticPreview")
+    }
+
     func testDashboardSettingsAndMetricsWithoutAccount() {
         continueAfterFailure = false
         let app = XCUIApplication()

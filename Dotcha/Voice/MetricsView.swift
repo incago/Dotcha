@@ -50,14 +50,24 @@ struct MetricsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var reset = false
+    @State private var preview: DiagnosticPreview?
 
     var body: some View {
         NavigationStack {
             List {
-                if call.busy || !call.recent.isEmpty || !remote.lastEvent.isEmpty || !call.visual.recognitionEvents.isEmpty {
+                if !metrics.diagnostics.entries.isEmpty || call.busy || !call.recent.isEmpty || !remote.lastEvent.isEmpty || !call.visual.recognitionEvents.isEmpty {
                     Section {
                         connectionDetails
                         if !call.visual.recognitionEvents.isEmpty { recognitionHistory }
+                        if !metrics.diagnostics.entries.isEmpty {
+                            Button {
+                                // Freeze exactly what will be shared while new events keep arriving.
+                                preview = DiagnosticPreview(report: metrics.diagnostics.report)
+                            } label: {
+                                Label(tr("진단 보고서 보기"), systemImage: "doc.text.magnifyingglass")
+                            }
+                            .accessibilityIdentifier("diagnosticReport")
+                        }
                         if let arrival = call.visual.arrival {
                             let parts = [String(format: tr("수신 %.1f초"), arrival),
                                          call.visual.delivered.map { String(format: tr("접수 %.1f초"), $0) },
@@ -93,6 +103,9 @@ struct MetricsView: View {
                     call.clearHistory()
                 }
             }
+            .sheet(item: $preview) { snapshot in
+                DiagnosticReportView(report: snapshot.report)
+            }
             .onAppear { metrics.refresh() }
         }.tint(.ink)
     }
@@ -124,7 +137,15 @@ struct MetricsView: View {
     }
 
     private var recognitionHistory: some View {
-        DisclosureGroup(tr("음성 명령 진단")) {
+        DisclosureGroup(tr("음성·버튼 진단")) {
+            if metrics.diagnostics.counts.shortPresses > 0 {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(tr("안경 촬영 버튼")).font(.subheadline.bold())
+                    ForEach(metrics.diagnostics.summary, id: \.self) { Text($0).font(.footnote) }
+                    Text(tr("앱에 도착한 짧은 누름만 집계합니다. 음성 요청은 제외합니다."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding(.vertical, 4)
+            }
             ForEach(call.visual.recognitionEvents) { event in
                 HStack {
                     Text(tr(event.stage.rawValue))
@@ -390,5 +411,44 @@ struct MetricsView: View {
             ForEach(metrics.segments) { row($0) }
         } header: { Text(tr("배터리 · 구간 시작과 종료")) }
         footer: { Text(tr("모드가 바뀔 때와 이 화면을 열거나 새로고침할 때만 읽어요. 충전을 감지했거나 충전 여부를 알 수 없으면 잔량 차이를 표시하지 않아요. 다른 앱 사용량도 포함돼요.")) }
+    }
+}
+
+private struct DiagnosticPreview: Identifiable {
+    let id = UUID()
+    let report: String
+}
+
+private struct DiagnosticReportView: View {
+    let report: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Label(tr("공유 전에 확인하세요. 사진, 음성, 대화 내용과 기기 이름은 포함되지 않습니다."),
+                          systemImage: "hand.raised")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(verbatim: report)
+                        .font(.footnote.monospacedDigit()).lineSpacing(5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("diagnosticPreview")
+                }.padding(20)
+            }
+            .navigationTitle(tr("진단 보고서"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(tr("완료")) { dismiss() } }
+            .safeAreaInset(edge: .bottom) {
+                ShareLink(item: report) {
+                    Label(tr("진단 보고서 공유"), systemImage: "square.and.arrow.up")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                .tint(.ink).foregroundStyle(Color.paper)
+                .accessibilityIdentifier("shareDiagnosticReport")
+                .padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
+            }
+        }
     }
 }

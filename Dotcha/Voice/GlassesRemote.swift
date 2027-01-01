@@ -507,6 +507,7 @@ struct StandbyReturn {
     private func receive(_ input: RemoteInput) {
         guard armed else { return }
         lastEvent = tr(input.rawValue)
+        if duringCall { metrics?.diagnostics.record(.media(input)) }
         if !duringCall && expired { disarm(tr("리모컨 대기 시간이 지났습니다.")); return }
         let effect = input.effect(live: duringCall, waiting: armed, sameDevice: sameGlassesAvailable && output?.uid == routeID,
                                   otherAudio: otherAudio, unlimited: unlimitedStandby)
