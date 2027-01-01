@@ -9,7 +9,7 @@ Call your personal ChatGPT Dot from Ray-Ban Meta glasses. During a call, you can
 - **[Get Dotcha on TestFlight](https://testflight.apple.com/join/cP6KPUeH)** — Open the public invitation on an iPhone running iOS 26.5 or later. You can try the offline demo or make voice calls, including over Bluetooth, without a Meta invite.
 - **[Request a Meta beta invite](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — Only for the glasses camera. Use the private form to submit the email address linked to your Meta AI account. If you receive an invitation from Meta, accept it by email.
 
-**[Build from source with Xcode](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix)
+**[Build from source with Xcode](docs/installation/INSTALL.md)** · [AI installation prompt](docs/installation/INSTALL.md#ai) · [Troubleshooting](docs/installation/INSTALL.md#fix) · [Personal use license](LICENSE)
 
 [Install](#install) · [Connect the glasses](#connect-the-glasses) · [Make a call](#make-a-call) · [Ask about a photo](#ask-about-a-photo) · [Go hands-free](#go-hands-free) · [Troubleshooting](#troubleshooting)
 
@@ -249,3 +249,11 @@ The UI tests exercise mock login, camera and call states. Use a real iPhone and 
 ## Acknowledgments
 
 The call integration draws on [Dot Watch](https://github.com/jyh1/dot-watch/tree/82e86fb45c2bcbb8acf47471c49b9cae49a8d193). The photo attachment flow was informed by [BotArk](https://github.com/qybaihe/botark/blob/bb0d6f532abedaf8362d4b4e9c1eaf165643b58c/src/main/dot/dotClient.ts#L939-L1008). The app includes the [Dot Watch](Dotcha/Voice/DotWatch-LICENSE.txt) and [WebRTC](Dotcha/Voice/WebRTC-LICENSE.txt) license notices.
+
+## License
+
+The [Dotcha Personal Use License](LICENSE) lets you study, modify, build and run Dotcha for your own noncommercial use. You can keep the original branding in personal builds and share the official project and beta links.
+
+You need [prior written permission](https://github.com/incago/Dotcha/issues) to use Dotcha commercially, redistribute source or builds (even for free), submit the app to a store or TestFlight, or use the Dotcha name, logo, icon or cloud character to brand another product. These limits also cover modified versions.
+
+GitHub viewing and forking rights, the official TestFlight beta terms and third-party licenses remain unchanged. The full English license governs.

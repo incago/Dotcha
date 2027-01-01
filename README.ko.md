@@ -9,7 +9,7 @@
 - **[TestFlight로 Dotcha 설치](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5 이상인 iPhone에서 공개 초대를 여세요. 오프라인 데모와 음성 통화에는 Meta 초대가 필요 없습니다. 안경으로 Bluetooth 통화를 할 때도 마찬가지입니다.
 - **[Meta 베타 신청](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 안경 카메라를 사용할 때만 필요합니다. 비공개 신청서에 Meta AI에서 사용하는 이메일을 입력하고, 초대 메일이 오면 수락하세요.
 
-**[Xcode로 직접 설치하는 방법](docs/installation/INSTALL.ko.md)** · [AI 에이전트용 설치 프롬프트](docs/installation/INSTALL.ko.md#ai) · [문제 해결](docs/installation/INSTALL.ko.md#fix)
+**[Xcode로 직접 설치하는 방법](docs/installation/INSTALL.ko.md)** · [AI 에이전트용 설치 프롬프트](docs/installation/INSTALL.ko.md#ai) · [문제 해결](docs/installation/INSTALL.ko.md#fix) · [개인 사용 라이선스](LICENSE)
 
 OpenAI와 Meta의 공식 앱이 아닌 개인 개발용 프로젝트입니다. 음성 통화와 사진 질문은 ChatGPT의 비공식 웹 인터페이스를 사용하므로 계정이나 서비스 변경에 따라 동작이 달라질 수 있습니다.
 
@@ -317,7 +317,7 @@ Dotcha 단축어는 두 가지입니다. **안경 자동 연결**은 앱 화면�
 
 Xcode 프로젝트와 기본 스킴, iPhone 앱 이름은 모두 **Dotcha**입니다. 기존 앱을 업데이트할 때는 `Config/Local.xcconfig`의 개발 팀과 번들 ID를 그대로 사용하세요. Meta AI 복귀 주소 `dotglasses://`와 단축어 동작 식별자는 변경하지 않았습니다. 앱 표시 이름은 `Config/Shared.xcconfig`의 `APP_DISPLAY_NAME`에서 설정합니다.
 
-- Xcode 27.3, iOS 26.5 이상, Swift 6, Meta Wearables DAT 1.2.0과 [WebRTC 159.0.0](https://github.com/stasel/WebRTC/tree/159.0.0) 고정. Meta의 실험 기능을 사용하므로 개인 개발용 빌드로 제한합니다. [Dot Watch](Dotcha/Voice/DotWatch-LICENSE.txt)와 [WebRTC](Dotcha/Voice/WebRTC-LICENSE.txt)의 라이선스를 앱 리소스에 포함합니다.
+- Xcode 27.3, iOS 26.5 이상, Swift 6, Meta Wearables DAT 1.2.0과 [WebRTC 159.0.0](https://github.com/stasel/WebRTC/tree/159.0.0) 고정. [Dot Watch](Dotcha/Voice/DotWatch-LICENSE.txt)와 [WebRTC](Dotcha/Voice/WebRTC-LICENSE.txt)의 라이선스를 앱 리소스에 포함합니다.
 - Dotcha.xcodeproj를 열고 Dotcha 스킴을 선택합니다. 새 환경에서는 Config/Local.xcconfig에 DEVELOPMENT_TEAM과 APP_BUNDLE_ID를 설정하세요. 로컬 설정 파일은 버전 관리에서 제외됩니다.
 - Dotcha-SoftAP 스킴의 Run은 SoftAP 구성으로 실행합니다. 기본 앱과 같은 번들 ID를 사용하므로 비교 빌드가 기존 빌드를 교체합니다. 비교 후 기본 스킴으로 다시 설치합니다.
 - 디버그 시뮬레이터는 자체 생성 테스트 패턴으로 시작합니다. 실기기 디버그에서는 연결 진단에서 모의 기기를 선택할 수 있습니다. 실기기용 앱에는 Meta 모의 SDK를 포함하지 않습니다. 공식 MWDATMockDevice는 테스트 타깃에서만 사용합니다.
@@ -347,3 +347,11 @@ xcodebuild -project Dotcha.xcodeproj -scheme Dotcha \
 ~~~
 
 [Meta SDK 변경 내역](https://github.com/meta/meta-wearables-dat-ios/blob/main/CHANGELOG.md) · [Meta CameraAccess](https://github.com/meta/meta-wearables-dat-ios/tree/main/samples/CameraAccess) · [Apple Wi-Fi Aware](https://developer.apple.com/documentation/wifiaware)
+
+## 라이선스
+
+[Dotcha 개인 사용 라이선스](LICENSE)에 따라 개인이 비상업적 목적으로 코드를 공부하고 수정하거나 직접 빌드해 사용할 수 있습니다. 개인용 빌드에 기존 로고와 캐릭터를 그대로 두거나 공식 저장소와 베타 초대 링크를 공유해도 됩니다.
+
+상업적 이용, 소스 코드나 빌드의 유·무상 재배포, 앱 스토어 또는 TestFlight 제출, 다른 제품의 브랜딩에 Dotcha 이름·로고·앱 아이콘·구름 캐릭터를 사용하려면 [사전에 서면 허가를 받아야 합니다](https://github.com/incago/Dotcha/issues). 수정한 버전에도 같은 조건이 적용됩니다.
+
+GitHub에서의 열람 및 포크 권한, 공식 TestFlight 베타 이용 조건, 제3자 라이선스는 그대로 유지됩니다. 이 요약과 영문 라이선스 원문이 다르면 원문이 우선합니다.

@@ -9,7 +9,7 @@ Dotcha te permite llamar a tu Dot personal de ChatGPT desde unas Ray-Ban Meta. D
 - **[Instalar Dotcha con TestFlight](https://testflight.apple.com/join/cP6KPUeH)** — Abre la invitación pública en un iPhone con iOS 26.5 o posterior. Puedes usar la demo sin conexión y hacer llamadas de voz, incluso por Bluetooth, sin invitación de Meta.
 - **[Solicitar una invitación a la beta de Meta](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — Solo hace falta para usar la cámara de las gafas. Indica en el formulario privado el correo que usas en Meta AI. Si recibes la invitación por correo, acéptala.
 
-**[Guía de instalación desde el código fuente con Xcode](docs/installation/INSTALL.es.md)** · [Instrucciones para un agente de IA](docs/installation/INSTALL.es.md#ai) · [Solución de problemas](docs/installation/INSTALL.es.md#fix)
+**[Guía de instalación desde el código fuente con Xcode](docs/installation/INSTALL.es.md)** · [Instrucciones para un agente de IA](docs/installation/INSTALL.es.md#ai) · [Solución de problemas](docs/installation/INSTALL.es.md#fix) · [Licencia de uso personal](LICENSE)
 
 | Inicio | Llamada | Revisión de la foto |
 | :---: | :---: | :---: |
@@ -108,3 +108,11 @@ Solo hace falta configurarlo una vez. Si las gafas siguen conectadas al quitárt
 - Si no sabes si se envió la foto, comprueba el chat antes de repetir la operación. Para borrar la sesión local y la selección de Dot, cuelga y toca **… → Desvincular**. Las fotos y los mensajes enviados permanecen en ChatGPT. Omite códigos, identificadores y fotos privadas al comunicar un problema.
 
 [Pruebas](README.md#tests) · [Órdenes en todos los idiomas](README.md#go-hands-free) · [Créditos y licencias](README.md#acknowledgments)
+
+## Licencia
+
+La [licencia de uso personal de Dotcha](LICENSE) te permite estudiar, modificar, compilar y usar Dotcha para fines personales y no comerciales. Puedes conservar la identidad visual original en tus compilaciones personales y compartir los enlaces oficiales al repositorio y a la beta.
+
+Necesitas [permiso previo por escrito](https://github.com/incago/Dotcha/issues) para usar Dotcha con fines comerciales, redistribuir el código o las compilaciones incluso de forma gratuita, enviar la aplicación a una tienda o a TestFlight, o usar el nombre, el logotipo, el icono o el personaje de la nube de Dotcha como marca de otro producto. Estas condiciones también se aplican a las versiones modificadas.
+
+Se mantienen los derechos de consultar el repositorio y crear un fork en GitHub, las condiciones de la beta oficial de TestFlight y las licencias de terceros. En caso de discrepancia, prevalece la licencia original en inglés.

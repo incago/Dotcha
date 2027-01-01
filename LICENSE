@@ -1,0 +1,65 @@
+Dotcha Personal Use License
+Version 1.0
+
+Copyright (c) 2026-2027 incago and other Dotcha contributors
+
+1. Scope
+
+This license covers the original Dotcha code, documentation and artwork in
+this repository, including builds you make from that material ("Dotcha").
+Each copyright holder grants rights only to the material they control.
+Third-party material is addressed in section 4.
+
+2. Personal use
+
+As an individual, you may download, copy, study, modify, build, install and
+run Dotcha on devices you control for your own personal, noncommercial use,
+including learning and private testing. This permission is worldwide,
+royalty-free, nonexclusive and nontransferable. Keep this license and all
+applicable copyright and attribution notices with your copies.
+
+You may keep the Dotcha name, logo, app icon and cloud character in your
+personal builds. You may refer to Dotcha by name to identify or discuss
+the project and share links to the official repository and beta invitation.
+
+3. Uses that require prior written permission
+
+Unless section 4 applies, you need prior written permission from the
+relevant rights holders to do any of the following, even after modifying
+or renaming Dotcha.
+
+- Use Dotcha commercially, including selling it, offering it as a paid or
+  ad-supported service, or using it for a business or client.
+- Publish, redistribute, sublicense or otherwise provide the source,
+  artwork, documentation or builds to others, even for free. This includes
+  submitting an app to an app store or distributing builds via TestFlight
+  or another distribution service.
+- Use the Dotcha name, logo, app icon or cloud character as branding for
+  another product or service, or imply official affiliation or endorsement.
+  No trademark rights are granted.
+
+To request permission, open an issue at https://github.com/incago/Dotcha/issues
+describing the proposed use. Do not post confidential details. A request
+alone does not grant permission. All rights not granted here are reserved.
+
+4. Other rights and terms
+
+This license preserves rights granted by applicable law and by GitHub's
+Terms of Service, including viewing and forking the public repository on
+GitHub. It does not change the terms for official beta builds received
+through Apple's TestFlight service.
+
+Third-party code, assets, SDKs and services remain subject to their own
+terms. In particular, see Dotcha/Voice/DotWatch-LICENSE.txt and
+Dotcha/Voice/WebRTC-LICENSE.txt. This license neither limits rights under
+those licenses nor grants access to third-party accounts or services.
+
+5. Warranty and liability
+
+To the extent permitted by applicable law, Dotcha is provided as is,
+without express or implied warranties, including merchantability, fitness
+for a particular purpose and noninfringement. To the same extent, the
+copyright holders and contributors are not liable for damages arising
+from the use of Dotcha or the inability to use it.
+
+The English text of this file governs if a README summary differs.

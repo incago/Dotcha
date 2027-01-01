@@ -9,7 +9,7 @@ Dotcha 是一款 iPhone 应用。戴上 Ray-Ban Meta 眼镜，就能与自己的
 - **[通过 TestFlight 安装 Dotcha](https://testflight.apple.com/join/cP6KPUeH)** — 在运行 iOS 26.5 或更高版本的 iPhone 上打开公开邀请链接。离线演示和语音通话都无需 Meta 邀请，包括通过眼镜进行蓝牙通话。
 - **[申请 Meta 测试邀请](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — 只有使用眼镜相机时才需要申请。请在私密申请表中填写你在 Meta AI 中使用的邮箱，收到邀请邮件后点击接受。
 
-**[使用 Xcode 从源码安装](docs/installation/INSTALL.zh-Hans.md)** · [AI 助手安装提示词](docs/installation/INSTALL.zh-Hans.md#ai) · [常见问题](docs/installation/INSTALL.zh-Hans.md#fix)
+**[使用 Xcode 从源码安装](docs/installation/INSTALL.zh-Hans.md)** · [AI 助手安装提示词](docs/installation/INSTALL.zh-Hans.md#ai) · [常见问题](docs/installation/INSTALL.zh-Hans.md#fix) · [个人使用许可](LICENSE)
 
 | 首页 | 通话中 | 发送前确认 |
 | :---: | :---: | :---: |
@@ -108,3 +108,11 @@ open Dotcha.xcodeproj
 - 发送结果不明确时，先查看聊天记录再决定是否重发。挂断后点 **… → 断开连接** 可清除本地登录信息和 Dot 选择记录。已发送的消息和照片仍保留在 ChatGPT 中。报告问题时请隐藏配对码、会话 ID 和私人照片。
 
 [测试方法](README.md#tests) · [各语言口令对照表](README.md#go-hands-free) · [致谢与许可](README.md#acknowledgments)
+
+## 许可
+
+根据 [Dotcha 个人使用许可](LICENSE)，你可以出于个人、非商业目的学习和修改代码，自行构建并使用应用。个人构建版本可以保留原有的品牌标识和角色形象。你也可以分享官方仓库和测试邀请链接。
+
+如需用于商业目的、再次分发源代码或构建版本（包括免费分发）、向应用商店或 TestFlight 提交应用，或将 Dotcha 名称、标志、应用图标或云朵角色用作其他产品的品牌标识，须[事先取得书面许可](https://github.com/incago/Dotcha/issues)。这些限制也适用于修改后的版本。
+
+在 GitHub 上查看和派生（Fork）仓库的权利、官方 TestFlight 测试版的使用条款及第三方许可均保持不变。如本摘要与英文许可原文有出入，以英文原文为准。

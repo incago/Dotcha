@@ -9,7 +9,7 @@ Dotchaは、Ray-Ban Metaから自分のChatGPTのDotに電話できるiPhoneア�
 - **[TestFlightでDotchaをインストール](https://testflight.apple.com/join/cP6KPUeH)** — iOS 26.5以降のiPhoneで公開リンクを開きます。オフラインデモや音声通話には、グラスをBluetoothヘッドセットとして使う場合もMetaの招待は不要です。
 - **[Metaベータの招待を申請](https://docs.google.com/forms/d/e/1FAIpQLSfWemoO_KLKE5WG-9-0KbGAySxcpRIiV8aL3QQ4lAUMMjlI5Q/viewform)** — グラスのカメラを使う場合のみ、非公開フォームにMeta AIで使っているメールアドレスを入力してください。招待メールが届いたら承諾します。
 
-**[Xcodeでビルドしてインストールする方法](docs/installation/INSTALL.ja.md)** · [AIエージェント用の依頼文](docs/installation/INSTALL.ja.md#ai) · [困ったとき](docs/installation/INSTALL.ja.md#fix)
+**[Xcodeでビルドしてインストールする方法](docs/installation/INSTALL.ja.md)** · [AIエージェント用の依頼文](docs/installation/INSTALL.ja.md#ai) · [困ったとき](docs/installation/INSTALL.ja.md#fix) · [個人利用ライセンス](LICENSE)
 
 | ホーム | 通話中 | 送信前の確認 |
 | :---: | :---: | :---: |
@@ -108,3 +108,11 @@ open Dotcha.xcodeproj
 - 送信結果が不明な場合は、再送前にチャットを確認します。通話終了後に **… → 連携を解除** で端末内のログイン情報とDotの選択を消去できます。送信済みの写真やメッセージはChatGPTに残ります。ログや画面を共有する際は個人情報を除いてください。
 
 [テスト手順](README.md#tests) · [各言語の音声コマンド](README.md#go-hands-free) · [謝辞とライセンス](README.md#acknowledgments)
+
+## ライセンス
+
+[Dotcha 個人利用ライセンス](LICENSE)により、個人は非営利目的でコードを学習、変更し、自分用にビルドして使用できます。個人用ビルドでは元のロゴやキャラクターをそのまま使えます。公式リポジトリやベータ版の招待リンクも共有できます。
+
+商用利用、ソースコードやビルドの再配布（無償の場合を含む）、アプリストアや TestFlight への提出、別の製品のブランドとしての Dotcha の名称・ロゴ・アプリアイコン・雲のキャラクターの使用には、[事前に書面で許可を得る](https://github.com/incago/Dotcha/issues)必要があります。変更したバージョンにも同じ条件が適用されます。
+
+GitHub での閲覧やフォークの権利、公式 TestFlight ベータ版の利用条件、第三者のライセンスに変更はありません。この要約と英語のライセンス原文が異なる場合は、原文が優先されます。
