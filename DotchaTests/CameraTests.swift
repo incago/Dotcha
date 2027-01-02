@@ -3,6 +3,14 @@ import XCTest
 
 @MainActor
 final class CameraTests: XCTestCase {
+    func testPhoneStaysPortraitWithoutRestrictingDuoInnerDisplay() {
+        let info = Bundle.main.infoDictionary
+        XCTAssertEqual(info?["UISupportedInterfaceOrientations"] as? [String],
+                       ["UIInterfaceOrientationPortrait"])
+        // Full-screen compatibility mode would scale the app on the inner display.
+        XCTAssertNotEqual(info?["UIRequiresFullScreen"] as? Bool, true)
+    }
+
     func testWorkspaceUsesBothSidesOnlyForWideLayouts() {
         let open = CGSize(width: 880, height: 560)
         let fold = CGRect(x: 398, y: 0, width: 24, height: 560)

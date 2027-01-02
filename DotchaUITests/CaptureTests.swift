@@ -1248,6 +1248,28 @@ extension CaptureTests {
 }
 
 extension CaptureTests {
+    func testPhoneRemainsPortraitWhenTurnedSideways() async throws {
+        let device = XCUIDevice.shared
+        let original = device.orientation == .unknown ? UIDeviceOrientation.portrait : device.orientation
+        defer { device.orientation = original }
+        device.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-mockDialer"]
+        launch(app)
+        let window = app.windows.firstMatch
+        XCTAssertTrue(app.buttons["dotVoice"].waitForExistence(timeout: 15))
+        try XCTSkipIf(min(window.frame.width, window.frame.height) >= 500, "Requires a phone-sized display")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            device.orientation = orientation
+            // A rotation can start after the device reports its new orientation.
+            for _ in 0..<5 {
+                try await Task.sleep(for: .milliseconds(250))
+                let frame = window.frame
+                XCTAssertLessThan(frame.width, frame.height)
+            }
+        }
+    }
+
     func testWidePhotoQuestionOffline() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
