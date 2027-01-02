@@ -18,13 +18,15 @@ import UserNotifications
     }
 
     enum Result: String, Codable {
-        case ready, disabled, skipped, waiting, output, different, music, microphone, unlock, login, audio
+        case ready, disabled, skipped, waiting, unregistered, notWorn, output, different, music, microphone, unlock, login, audio
         var label: String {
             switch self {
             case .ready: tr("리모컨 대기")
             case .disabled: tr("직접 끈 상태")
             case .skipped: tr("복구할 상시 대기 없음")
             case .waiting: tr("안경 연결 대기")
+            case .unregistered: tr("안경 등록 필요")
+            case .notWorn: tr("안경 착용 대기")
             case .output: tr("안경 오디오 연결 대기")
             case .different: tr("이전 안경과 출력이 다릅니다.")
             case .music: tr("다른 오디오가 재생 중입니다.")
@@ -158,22 +160,51 @@ import UserNotifications
     private var awaitingColdConnection = false
     private var subscriptions = Set<AnyCancellable>()
     private var attempt: Task<StandbyLog.Result, Never>?
+    private let refreshDevice: @MainActor (CameraModel, Bool) -> Void
     private var idle: Bool {
         !account.busy && !account.call.busy && account.request == nil && VoiceLaunch.shared.pending == nil &&
         !camera.active && !camera.registering && !camera.reviewing
     }
 
-    init(camera: CameraModel, account: VoiceAccount) {
+    init(camera: CameraModel, account: VoiceAccount,
+         refreshDevice: @escaping @MainActor (CameraModel, Bool) -> Void = {
+             $0.refreshStandbyDevice(renewListener: $1)
+         }) {
         self.camera = camera
         self.account = account
+        self.refreshDevice = refreshDevice
         account.wireRemote(camera)
         account.deviceChanged = { [weak self] in self?.changed(.glasses) }
         let center = NotificationCenter.default
         center.publisher(for: AVAudioSession.routeChangeNotification)
             .merge(with: center.publisher(for: AVAudioSession.silenceSecondaryAudioHintNotification))
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.changed(.audio) }
+            .sink { [weak self] note in
+                let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                if reason == AVAudioSession.RouteChangeReason.newDeviceAvailable.rawValue {
+                    let previous = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+                    let uid = previous?.outputs.first?.uid
+                    Task { [weak self] in await self?.audioDeviceAvailable(previousOutput: uid) }
+                } else {
+                    self?.changed(.audio)
+                }
+            }
             .store(in: &subscriptions)
+    }
+
+    func audioDeviceAvailable(previousOutput: String?) async {
+        // Bluetooth may return before DAT reports that the glasses are back.
+        // Do not let a cached disconnected/doffed state suppress this wake.
+        guard idle, remote.enabled || awaitingColdConnection, remote.allowsBackgroundRestore else {
+            changed(.audio)
+            return
+        }
+        if remote.armed {
+            remote.validateRoute()
+            // A missed disconnect can leave the old command handlers marked active.
+            if let previousOutput { remote.suspendForCommandRefresh(previousOutput: previousOutput) }
+        }
+        await run(.audio)
     }
 
     private func changed(_ source: StandbyLog.Source) {
@@ -195,7 +226,7 @@ import UserNotifications
         if wasArmed || camera.glassesWorn == false || camera.glassesLinked != true {
             account.refreshRemote()
             if wasArmed && remote.pendingReturn != nil {
-                remote.recoveryLog.record(source, .waiting, background: background)
+                remote.recoveryLog.record(source, remote.recoveryObstacle(cold: false) ?? .waiting, background: background)
             }
             if remote.armed || camera.glassesWorn == false || camera.glassesLinked != true { return }
         }
@@ -230,21 +261,21 @@ import UserNotifications
             }
             return
         }
-        let job = Task { await recover() }
+        let job = Task { await recover(source) }
         attempt = job
         let result = await withTaskCancellationHandler {
             await job.value
         } onCancel: { job.cancel() }
         attempt = nil
         awaitingColdConnection = account.selected == nil && remote.hasRecoveryRoute &&
-            [.waiting, .music, .different, .output].contains(result)
+            [.waiting, .unregistered, .notWorn, .music, .different, .output].contains(result)
         log.record(source, result, background: background, at: date)
         guard background, !camera.simulated, idle, remote.allowsBackgroundRestore,
               !remote.armed, camera.glassesWorn != false else { return }
         await log.alertIfNeeded(result)
     }
 
-    private func recover() async -> StandbyLog.Result {
+    private func recover(_ source: StandbyLog.Source) async -> StandbyLog.Result {
         let cold = account.selected == nil
         if cold && !remote.hasRecoveryRoute { return .skipped }
         if !camera.configured && !camera.simulated {
@@ -255,10 +286,13 @@ import UserNotifications
         let deadline = ContinuousClock.now + .seconds(6)
         var result = StandbyLog.Result.waiting
         var retries = 0
+        var firstRead = true
         repeat {
             guard idle, !Task.isCancelled, remote.allowsBackgroundRestore else {
                 return remote.manuallyDisabled ? .disabled : .skipped
             }
+            refreshDevice(camera, firstRead)
+            firstRead = false
             if account.browser.lostPage { remote.suspendStandby() }
             if remote.armed { remote.validateRoute() }
             if let obstacle = remote.recoveryObstacle(cold: cold && account.selected == nil) {
@@ -270,6 +304,7 @@ import UserNotifications
                 }
                 guard idle, !Task.isCancelled, remote.allowsBackgroundRestore,
                       account.selected != nil, !account.browser.needsLogin else { return .skipped }
+                if source == .shortcut { remote.suspendForCommandRefresh() }
                 if !remote.enabled { remote.requestStandby() }
                 account.refreshRemote()
                 if remote.armed { return .ready }

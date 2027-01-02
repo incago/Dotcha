@@ -492,6 +492,17 @@ extension CameraTests {
         XCTAssertTrue(model.registered)
         XCTAssertNotNil(model.selector?.activeDevice)
         XCTAssertEqual(model.glassesID, model.selector?.activeDevice)
+        // Mimic a missed reconnect while the SDK still selects the same glasses.
+        let generation = model.deviceGeneration
+        model.glassesLinked = false
+        model.refreshStandbyDevice(renewListener: true)
+        XCTAssertTrue(model.glassesLinked == true)
+        XCTAssertNotEqual(model.deviceGeneration, generation)
+        let renewed = model.deviceGeneration
+        model.glassesLinked = false
+        model.refreshStandbyDevice(renewListener: false)
+        XCTAssertTrue(model.glassesLinked == true)
+        XCTAssertEqual(model.deviceGeneration, renewed)
         for mode in [CaptureMode.preview, .full] {
             model.mode = mode
             model.start()

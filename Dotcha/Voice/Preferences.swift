@@ -40,7 +40,7 @@ struct RemoteSwitch: View {
                 Text(remote.unlimitedStandby ? tr("상시 대기") : tr("통화 대기"))
                     .font(.footnote.weight(.medium)).foregroundStyle(Color.readyText)
             } else {
-                Text(remote.waitingForPlaybackToEnd ? tr("안경 오디오 연결 대기") : tr("안경 연결 대기"))
+                Text(remote.standbyWaitLabel)
                     .font(.footnote).foregroundStyle(Color.detail)
             }
         }

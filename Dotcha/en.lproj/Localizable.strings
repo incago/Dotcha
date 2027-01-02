@@ -434,6 +434,7 @@
 "Meta AI 등록 필요" = "Register in Meta AI";
 "연결됨" = "Connected";
 "안경 연결 대기" = "Waiting for glasses";
+"안경 착용 대기" = "Waiting for you to put on the glasses";
 "등록 완료 · 연결 확인 중" = "Registered · Checking connection";
 "기본" = "Standard";
 "절약" = "Economy";

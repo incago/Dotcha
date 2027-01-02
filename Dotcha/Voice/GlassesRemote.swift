@@ -84,6 +84,10 @@ struct StandbyReturn {
     var armed: Bool { mode != nil }
     private(set) var waitingForOutput = false
     private(set) var waitingForPlaybackToEnd = false
+    var standbyWaitLabel: String {
+        if camera?.glassesLinked == true && camera?.glassesWorn == false { return tr("안경 착용 대기") }
+        return waitingForPlaybackToEnd ? tr("안경 오디오 연결 대기") : tr("안경 연결 대기")
+    }
     var standbyHint: String {
         if waitingForPlaybackToEnd { return tr("다른 앱의 재생을 멈추고 돌아오면 대기를 다시 시도합니다.") }
         if pendingReturn != nil || camera?.glassesWorn == false {
@@ -213,10 +217,11 @@ struct StandbyReturn {
     }
 
     func recoveryObstacle(cold: Bool) -> StandbyLog.Result? {
-        guard let camera, camera.registered, camera.glassesLinked == true,
-              camera.glassesWorn != false else { return .waiting }
+        guard let camera, camera.registered else { return .unregistered }
+        guard camera.glassesLinked == true else { return .waiting }
+        guard camera.glassesWorn != false else { return .notWorn }
         guard let port = mediaPort else { return .output }
-        if cold {
+        if cold || (!armed && pendingReturn == nil && hasRecoveryRoute) {
             guard let saved = defaults.data(forKey: recoveryKey),
                   saved == fingerprint(port.uid) else { return .different }
         } else if !sameGlassesAvailable || (pendingReturn.map { $0.port != port } ?? false) {
@@ -548,6 +553,14 @@ struct StandbyReturn {
         waitForReturn(to: .init(uid: routeID, name: device), until: deadline)
     }
 
+    // iOS can stop delivering media commands while our local mode still says
+    // armed. Reuse the normal return path and its exact device/route checks.
+    func suspendForCommandRefresh(previousOutput: String? = nil) {
+        guard armed, allowsBackgroundRestore, previousOutput != routeID, player == nil, sameGlassesAvailable,
+              mediaPort == StandbyRecovery.Port(uid: routeID, name: device) else { return }
+        suspendStandby()
+    }
+
     func validateRoute() {
         guard !duringCall else { return }
         if let pending = pendingReturn {
@@ -579,6 +592,7 @@ struct StandbyReturn {
             mode = .continuous
             deadline = pending.originalDeadline
             rememberRoute()
+            returnStatus = tr("안경 다시 연결됨")
             return
         }
         #endif

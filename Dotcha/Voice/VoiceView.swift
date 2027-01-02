@@ -289,6 +289,9 @@ struct VoiceSessionEvents: ViewModifier {
             } else if phase == .active {
                 call.foreground()
                 remote.checkAutomaticPermissions()
+                if remote.enabled, !call.busy, !account.busy, account.request == nil {
+                    camera.refreshStandbyDevice(renewListener: !remote.armed)
+                }
                 account.refreshRemote()
             }
         }

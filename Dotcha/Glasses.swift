@@ -34,34 +34,55 @@ extension CameraModel {
     func clearDeviceListener() {
         stopListeningForShutter()
         releasePreview()
-        deviceGeneration = UUID()
-        if let old = deviceListener { Task { await old.cancel() } }
-        deviceListener = nil
+        detachDeviceListener()
         glassesBattery = nil
         glassesLinked = nil
         wearState = .unknown
         hingesClosed = false
     }
 
-    private func updateDevice() {
+    private func detachDeviceListener() {
+        deviceGeneration = UUID()
+        if let old = deviceListener { Task { await old.cancel() } }
+        deviceListener = nil
+    }
+
+    func refreshStandbyDevice(renewListener: Bool) {
+        guard !simulated, configured, !active, !registering, !reviewing else { return }
+        registered = Wearables.shared.registrationState == .registered
+        updateDevice(renewListener: renewListener)
+    }
+
+    private func updateDevice(renewListener: Bool = false) {
         guard !simulated, configured else { return }
         let identifier = registered ? selector?.activeDevice : nil
-        if identifier == glassesID && deviceListener != nil { return }
-        clearDeviceListener()
-        glassesID = identifier
         let device = identifier.flatMap { Wearables.shared.deviceForIdentifier($0) }
+        let changed = identifier != glassesID
+        if changed || (device == nil && deviceListener != nil) {
+            clearDeviceListener()
+        }
+        glassesID = identifier
+        let hadDevice = deviceName != nil
         deviceName = device?.name
-        guard let device else { glassesChanged?(); return }
-        updateGlasses(battery: device.batteryLevel, linked: device.linkState == .connected,
-                      wear: device.donState, hinge: device.hingeState)
-        let generation = deviceGeneration
-        deviceListener = device.addDeviceStateListener { [weak self] state in
-            Task { @MainActor in
-                guard let self, generation == self.deviceGeneration else { return }
-                self.updateGlasses(battery: state.batteryLevel, linked: state.linkState == .connected,
-                                   wear: state.donState, hinge: state.hingeState)
+        guard let device else {
+            if changed || hadDevice { glassesChanged?() }
+            return
+        }
+        // The same identifier can survive a power cycle or a missed SDK event.
+        // Renew only the subscription, without resetting wear or camera state.
+        if renewListener && deviceListener != nil { detachDeviceListener() }
+        if deviceListener == nil {
+            let generation = deviceGeneration
+            deviceListener = device.addDeviceStateListener { [weak self] state in
+                Task { @MainActor in
+                    guard let self, generation == self.deviceGeneration else { return }
+                    self.updateGlasses(battery: state.batteryLevel, linked: state.linkState == .connected,
+                                       wear: state.donState, hinge: state.hingeState)
+                }
             }
         }
+        updateGlasses(battery: device.batteryLevel, linked: device.linkState == .connected,
+                      wear: device.donState, hinge: device.hingeState)
     }
 
     func updateGlasses(battery: Int?, linked: Bool, wear: DonState, hinge: HingeState) {

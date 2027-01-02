@@ -1030,6 +1030,96 @@ extension VoiceTests {
         remote.disarm()
     }
 
+    func testRemoteResamplesMissedLinkAndWearEventsOnBluetoothReturn() async throws {
+        let name = "DotchaTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "original"
+        let account = VoiceAccount(defaults: defaults)
+        var reads: [Bool] = []
+        let controller = StandbyRecoveryController(camera: camera, account: account) { camera, renew in
+            reads.append(renew)
+            if reads.count == 2 {
+                camera.updateGlasses(battery: 75, linked: true, wear: .donned, hinge: .open)
+            }
+        }
+        account.selected = .demo
+        let remote = account.remote
+        camera.updateGlasses(battery: 80, linked: true, wear: .donned, hinge: .open)
+        XCTAssertTrue(remote.armed)
+        camera.updateGlasses(battery: 79, linked: true, wear: .doffed, hinge: .closed)
+        XCTAssertEqual(remote.recoveryObstacle(cold: false), .notWorn)
+        XCTAssertEqual(remote.standbyWaitLabel, tr("안경 착용 대기"))
+        camera.updateGlasses(battery: nil, linked: false, wear: .unknown, hinge: .unknown)
+        XCTAssertEqual(remote.recoveryObstacle(cold: false), .waiting)
+        XCTAssertFalse(remote.armed)
+        await controller.audioDeviceAvailable(previousOutput: "speaker")
+        XCTAssertEqual(reads, [true, false])
+        XCTAssertTrue(remote.unlimitedStandby)
+        XCTAssertNil(remote.pendingReturn)
+        XCTAssertEqual(remote.recoveryLog.entries.first?.result, .ready)
+        XCTAssertFalse(account.call.busy)
+        XCTAssertFalse(camera.active)
+        remote.setEnabledByUser(false)
+    }
+
+    func testMissedDisconnectRefreshesArmedRemoteOnlyWhenOutputReturns() async throws {
+        let name = "DotchaTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "original"
+        let account = VoiceAccount(defaults: defaults)
+        let controller = StandbyRecoveryController(camera: camera, account: account)
+        account.selected = .demo
+        let remote = account.remote
+        camera.updateGlasses(battery: 80, linked: true, wear: .donned, hinge: .open)
+        await controller.audioDeviceAvailable(previousOutput: "demo")
+        XCTAssertTrue(remote.returnStatus.isEmpty)
+        await controller.audioDeviceAvailable(previousOutput: "speaker")
+        XCTAssertEqual(remote.returnStatus, tr("안경 다시 연결됨"))
+        XCTAssertTrue(remote.unlimitedStandby)
+        XCTAssertNil(remote.recoveryObstacle(cold: true))
+        XCTAssertFalse(account.call.busy)
+        remote.setEnabledByUser(false)
+    }
+
+    func testShortcutRefreshesStaleArmedRemoteAndHonorsOffDuringRetry() async throws {
+        let name = "DotchaTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let camera = CameraModel()
+        camera.useDemo(true)
+        camera.glassesID = "original"
+        let account = VoiceAccount(defaults: defaults)
+        var reads: [Bool] = []
+        let controller = StandbyRecoveryController(camera: camera, account: account) { _, renew in
+            reads.append(renew)
+        }
+        account.selected = .demo
+        let remote = account.remote
+        camera.updateGlasses(battery: 80, linked: true, wear: .donned, hinge: .open)
+        XCTAssertTrue(remote.armed)
+        XCTAssertTrue(remote.returnStatus.isEmpty)
+        await controller.restoreFromShortcut()
+        XCTAssertEqual(remote.returnStatus, tr("안경 다시 연결됨"))
+        XCTAssertNil(remote.recoveryObstacle(cold: true))
+        XCTAssertEqual(reads, [true])
+        camera.updateGlasses(battery: nil, linked: false, wear: .unknown, hinge: .unknown)
+        let job = Task { await controller.restoreFromShortcut() }
+        for _ in 0..<25 where reads.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        remote.setEnabledByUser(false)
+        await job.value
+        XCTAssertEqual(reads, [true, true])
+        XCTAssertEqual(remote.recoveryLog.lastShortcut?.result, .disabled)
+        XCTAssertFalse(remote.enabled)
+        XCTAssertFalse(remote.hasRecoveryRoute)
+        XCTAssertFalse(account.call.busy)
+    }
+
     func testBackgroundShortcutKeepsManualOffAndHonorsExistingStandby() async throws {
         let name = "DotchaTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
